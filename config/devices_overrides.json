@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "devices": {
+    "rgb.memory_dram": {
+      "custom_name": "光威 DDR5 内存灯光"
+    },
+    "rgb.demo_virtual": {
+      "custom_name": "虚拟演示灯带",
+      "specs": {
+        "led_count": 80,
+        "max_rpm": 12000,
+        "resolution": "bulk_960x540"
+      }
+    },
+    "fan.fc.nct6799d_c0": {
+      "custom_name": "CPU 水冷冷头风扇"
+    },
+    "fan.fc.nct6799d_c1": {
+      "custom_name": "机箱风扇"
+    },
+    "fan.fc.nct6799d_c2": {
+      "custom_name": "CPU 水冷冷排"
+    },
+    "fan.fc.nct6799d_c6": {
+      "custom_name": "CPU 水冷水泵"
+    },
+    "fan.demo_virtual": {
+      "custom_name": "虚拟演示风扇",
+      "specs": {
+        "led_count": 1,
+        "max_rpm": 12000,
+        "resolution": "dv_320x240"
+      }
+    },
+    "lcd.dynamic_vision": {
+      "custom_name": "利民 Dynamic Vision ARGB 水冷屏（5.5 寸 960×540）"
+    },
+    "lcd.demo_virtual": {
+      "custom_name": "虚拟演示屏幕",
+      "specs": {
+        "led_count": 1,
+        "max_rpm": 3000,
+        "resolution": "dv_320x240"
+      }
+    }
+  }
+}

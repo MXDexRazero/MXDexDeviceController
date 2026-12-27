@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "description": "MXDexDeviceController 设备清单。adapter 字段对应 devices/adapters/ 下自动发现的适配器名。",
+  "devices": [
+    {
+      "id": "rgb.gpu_neptune",
+      "support_id": "colorful_gpu_neptune",
+      "name": "七彩虹 iGame 水神 RTX 4070",
+      "category": "rgb",
+      "vendor": "Colorful",
+      "adapter": "colorful_gpu_v1",
+      "connection": "NVAPI I2C port1 / 0x61",
+      "hardware_id": "PCI\\VEN_10DE&DEV_2786&SUBSYS_13007377",
+      "options": {"i2c_addr": 97, "i2c_port": 1, "protocol": "auto"}
+    },
+    {
+      "id": "rgb.asrock_addr1",
+      "support_id": "asrock_argb_header",
+      "name": "华擎主板 5V ARGB 头 #1",
+      "category": "rgb",
+      "vendor": "ASRock",
+      "adapter": "asrock_polychrome_usb",
+      "connection": "Polychrome USB HID 26CE:01A2 · Addressable Header 1 (zone 2)",
+      "hardware_id": "USB\\VID_26CE&PID_01A2",
+      "options": {"header": "ADDR_LED1", "led_count": 12, "zone": 2}
+    },
+    {
+      "id": "rgb.asrock_addr2",
+      "support_id": "asrock_argb_header",
+      "name": "华擎主板 5V ARGB 头 #2",
+      "category": "rgb",
+      "vendor": "ASRock",
+      "adapter": "asrock_polychrome_usb",
+      "connection": "Polychrome USB HID 26CE:01A2 · Addressable Header 2 (zone 3)",
+      "hardware_id": "USB\\VID_26CE&PID_01A2",
+      "options": {"header": "ADDR_LED2", "led_count": 12, "zone": 3}
+    },
+    {
+      "id": "rgb.asrock_addr3",
+      "support_id": "asrock_argb_header",
+      "name": "华擎主板 5V ARGB 头 #3",
+      "category": "rgb",
+      "vendor": "ASRock",
+      "adapter": "asrock_polychrome_usb",
+      "connection": "Polychrome USB HID 26CE:01A2 · Addressable Header 3/Audio (zone 7)",
+      "hardware_id": "USB\\VID_26CE&PID_01A2",
+      "options": {"header": "ADDR_LED3", "led_count": 12, "zone": 7}
+    },
+    {
+      "id": "rgb.asrock_rgb1",
+      "support_id": "asrock_rgb_header",
+      "name": "华擎主板 12V RGB 头 #1 + 芯片组灯区",
+      "category": "rgb",
+      "vendor": "ASRock",
+      "adapter": "asrock_polychrome_usb",
+      "connection": "Polychrome USB HID 26CE:01A2 · RGB LED Header 1 (zone 0) + PCH (zone 4)",
+      "hardware_id": "USB\\VID_26CE&PID_01A2",
+      "options": {"header": "RGB_LED1", "led_count": 1, "zone": 0, "zones": [0, 4]}
+    },
+    {
+      "id": "rgb.monka_k100",
+      "support_id": "monka_k100_keyboard",
+      "name": "Monka 魔咖 K100 键盘",
+      "category": "rgb",
+      "vendor": "Monka",
+      "adapter": "sinowealth_keyboard",
+      "connection": "USB HID 有线 Sinowealth 258A:010C (Feature report 6)",
+      "hardware_id": "HID\\VID_258A&PID_010C",
+      "options": {"led_count": 99}
+    },
+    {
+      "id": "rgb.g502_ls",
+      "support_id": "logitech_g502_lightspeed",
+      "name": "罗技 G502 LIGHTSPEED",
+      "category": "rgb",
+      "vendor": "Logitech",
+      "adapter": "logitech_lightspeed",
+      "connection": "LIGHTSPEED 接收器 046D:C539 · HID++ 0x8070 (2 灯区)",
+      "hardware_id": "HID\\VID_046D&PID_C539",
+      "options": {"led_count": 2}
+    },
+    {
+      "id": "rgb.memory_dram",
+      "support_id": "gloway_ddr5_ene_rgb",
+      "name": "光威 DDR5 内存灯条（2×8 LED）",
+      "category": "rgb",
+      "vendor": "Gloway / ENE",
+      "adapter": "ene_dram",
+      "connection": "SMBus ENE DRAM RGB 0x70-0x77 · AMD FCH SMBus (inpoutx64/CTIIO)",
+      "hardware_id": "SMBUS\\ENE_DRAM_AUDIO",
+      "options": {"led_count": 16}
+    },
+    {
+      "id": "rgb.demo_virtual",
+      "support_id": "virtual_rgb_demo",
+      "name": "虚拟演示灯带 (仿真)",
+      "category": "rgb",
+      "vendor": "MXDex",
+      "adapter": "virtual",
+      "connection": "Simulation",
+      "hardware_id": "VIRTUAL://rgb0",
+      "options": {"led_count": 30, "max_rpm": 3000, "resolution": "dv_320x240"}
+    },
+    {
+      "id": "fan.fancontrol",
+      "support_id": "fancontrol_fan_auto",
+      "name": "风扇控制器 (FanControl 自动发现)",
+      "category": "fan",
+      "vendor": "ASRock / NVIDIA",
+      "adapter": "fan_pwm",
+      "connection": "FanControl userConfig.json -> NCT6799D / NVAPI 各控制通道",
+      "hardware_id": "Nuvoton NCT6799D + NVAPI",
+      "options": {"auto_discover": "fancontrol"}
+    },
+    {
+      "id": "fan.demo_virtual",
+      "support_id": "virtual_fan_demo",
+      "name": "虚拟演示风扇 (仿真)",
+      "category": "fan",
+      "vendor": "MXDex",
+      "adapter": "virtual",
+      "connection": "Simulation",
+      "hardware_id": "VIRTUAL://fan0",
+      "options": {"max_rpm": 3000}
+    },
+    {
+      "id": "gpu.oc_nvidia",
+      "support_id": "nvidia_gpu_nvml_oc",
+      "name": "NVIDIA 显卡超频调校 (NVML)",
+      "category": "gpu",
+      "vendor": "NVIDIA",
+      "adapter": "nvidia_gpu_oc",
+      "connection": "NVML (nvml.dll) · 核心/显存偏移 / 功耗 / 温度 / 风扇",
+      "hardware_id": "PCI\\VEN_10DE",
+      "options": {"device_index": 0}
+    },
+    {
+      "id": "lcd.dynamic_vision",
+      "support_id": "thermalright_dynamic_vision",
+      "name": "利民 Dynamic Vision 360 ARGB 水冷屏（5.5 寸 960×540）",
+      "category": "lcd",
+      "vendor": "Thermalright",
+      "adapter": "thermalright_lcd",
+      "connection": "WinUSB Bulk 87AD:70DB · 960x540 JPEG · 竖屏 540x960（PM10/SUB7 实测）",
+      "hardware_id": "USB\\VID_87AD&PID_70DB",
+      "options": {"resolution": "bulk_960x540", "pixel_order": "rgb565_be", "rotation": 90, "transport": "bulk", "detect": "VID_87AD&PID_70DB"}
+    },
+    {
+      "id": "lcd.frozen_warframe",
+      "support_id": "thermalright_frozen_warframe",
+      "name": "利民寒冰堡垒 Frozen Warframe 水冷屏（2.4 寸 320×240）",
+      "category": "lcd",
+      "vendor": "Thermalright",
+      "adapter": "thermalright_lcd",
+      "connection": "SCSI USBLCD 0402:3922 · 320x240 RGB565（线序 90° 预旋转）",
+      "hardware_id": "USB\\VID_0402&PID_3922 (USBLCD)",
+      "options": {"resolution": "dv_320x240", "pixel_order": "rgb565_le", "transport": "scsi", "detect": "VID_0402&PID_3922|VEN_USBLCD"}
+    },
+    {
+      "id": "lcd.demo_virtual",
+      "support_id": "virtual_lcd_demo",
+      "name": "虚拟演示屏幕 (仿真)",
+      "category": "lcd",
+      "vendor": "MXDex",
+      "adapter": "virtual",
+      "connection": "Simulation",
+      "hardware_id": "VIRTUAL://lcd0",
+      "options": {"resolution": "dv_320x240", "pixel_order": "rgb565_le"}
+    }
+  ]
+}

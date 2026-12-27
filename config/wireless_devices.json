@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "description": "无线外设电池监测设备列表（只读查询，不修改设备设置）。protocol: compx_by=Compx BY 2.4G 键盘接收器电量帧；logitech_hidpp=罗技 LIGHTSPEED/Unifying HID++ 电池功能；steelseries_gamebuds=赛睿 Arctis GameBuds 0xB0 状态帧。寒冰豆条目的 case 字段配置其充电盒（1038:230C，仅接入 USB 时枚举，0xB7 电量帧），充电盒电量合并输出在该设备条目的 case 字段中。wired 字段为该设备以 USB 有线模式连接时枚举的 HID VID/PID（存在即判定有线模式并跳过 2.4G 查询）。",
+  "devices": [
+    {
+      "id": "bat.monka_k100",
+      "name": "Monka 魔咖 K100 键盘",
+      "vendor": "Monka",
+      "kind": "keyboard",
+      "protocol": "compx_by",
+      "protocol_label": "Compx 2.4G · 13 4A 电量帧",
+      "connection": "2.4G 接收器 3554:FA09 · 13 4A 电量帧",
+      "hardware_id": "HID\\VID_3554&PID_FA09",
+      "vid": "0x3554",
+      "pid": "0xFA09",
+      "wired": {"vid": "0x258A", "pid": "0x010C", "label": "USB 有线 K100"},
+      "options": {"usage_page": "0xFF02", "usage": "0x0002", "report_len": 20, "timeout_ms": 1300}
+    },
+    {
+      "id": "bat.logitech_g502",
+      "name": "罗技 G502 LIGHTSPEED",
+      "vendor": "Logitech",
+      "kind": "mouse",
+      "protocol": "logitech_hidpp",
+      "protocol_label": "Logitech HID++ 电池功能",
+      "connection": "LIGHTSPEED 接收器 046D:C539 · HID++ 0x1001 电池电压",
+      "hardware_id": "HID\\VID_046D&PID_C539",
+      "vid": "0x046D",
+      "pid": "0xC539",
+      "wired": {"vid": "0x046D", "pid": "0xC08D", "label": "USB 有线 G502"},
+      "options": {"usage_page": "0xFF00", "usage": "0x0002", "report_len": 20, "slot": 0, "timeout_ms": 900}
+    },
+    {
+      "id": "bat.steelseries_gamebuds",
+      "name": "赛睿寒冰豆 Arctis GameBuds",
+      "vendor": "SteelSeries",
+      "kind": "headset",
+      "protocol": "steelseries_gamebuds",
+      "protocol_label": "SteelSeries · 0xB0 状态帧",
+      "connection": "2.4G 接收器 1038:230A · 0xB0 状态帧（左右耳）· 充电盒 1038:230C · 0xB7 电量帧",
+      "hardware_id": "HID\\VID_1038&PID_230A",
+      "vid": "0x1038",
+      "pid": "0x230A",
+      "case": {
+        "vid": "0x1038",
+        "pid": "0x230C",
+        "label": "充电盒",
+        "unplugged_text": "未接入 USB",
+        "protocol_label": "SteelSeries · 0xB7 充电盒电量帧",
+        "options": {"usage_page": "0xFFC0", "usage": "0x0001", "timeout_ms": 1100}
+      },
+      "options": {"usage_page": "0xFFC0", "usage": "0x0001", "report_len": 65, "timeout_ms": 1100}
+    }
+  ]
+}

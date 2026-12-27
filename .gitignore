@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+
+# Runtime state, logs, caches and user media
+runtime/
+
+# Native build intermediates (prebuilt host binary in bin/ is kept)
+native/*.obj
+native/*.res
+native/*.pdb
+native/*.ilk
+native/*.exp
+native/*.lib
+native/build/
+
+# Misc
+*.log
+*.pid
+*.tmp
+.DS_Store
+Thumbs.db

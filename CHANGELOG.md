@@ -13,8 +13,9 @@
 ## v0.16.4 — 2026-12-28
 
 ### 修改
-- 修复显卡灯光不亮的问题：RGB 接管监测现可识别实际运行的 `iGameCenter.Service.exe`（后台服务 `iGameCenterService`）与 `iGameCenter.PresentMon.exe`；桥接模式下的显卡也参与占用进程检测（不做硬件回读），因此能检测到 iGame Center 占用并弹出「拿回灯光控制权」提示
-- 提权结束占用流程新增停止 `iGameCenterService` 服务（先停服务再结束进程），避免非管理员无法结束 SYSTEM 服务导致显卡 NVAPI 握手失败；拿回控制权后显卡适配器恢复 `real` 模式并重新下发灯光
+- RGB 接管监测补充识别实际运行的 `iGameCenter.Service.exe`（后台服务 `iGameCenterService`）与 `iGameCenter.PresentMon.exe`；桥接模式下的显卡也参与占用进程检测（不做硬件回读），可弹出「拿回灯光控制权」提示
+- 提权结束占用流程新增先停止 `iGameCenterService` 服务再结束进程；拿回控制权后显卡适配器恢复 `real` 模式并重新下发灯光
+- 修复显卡 PCI 设备 ID 解析（低 16 位为厂商 ID、高 16 位才是设备 ID）；V2 逐灯帧流改为 30fps 并在写入失败时指数退避，避免灯控无响应时高频重试；桥接说明与排障提示补充「完全关机拔掉电源线约 10 秒冷启动复位显卡灯控控制器」
 - 版本号按「修改功能」规则由 `v0.16.3` 递增为 `v0.16.4`
 
 ## v0.16.3 — 2026-12-28

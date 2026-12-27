@@ -223,7 +223,8 @@ class _NvapiI2C:
         dev, subsys, rev, ext = (ctypes.c_uint32() for _ in range(4))
         self.pci_ids(self.handle, ctypes.byref(dev), ctypes.byref(subsys),
                      ctypes.byref(rev), ctypes.byref(ext))
-        self.dev_id = dev.value & 0xFFFF
+        self.vendor_id = dev.value & 0xFFFF
+        self.dev_id = (dev.value >> 16) & 0xFFFF
         self.subsys = subsys.value
         self.unknown = ctypes.c_uint32(0)
 
@@ -302,7 +303,7 @@ class ColorfulV1GpuAdapter(DeviceAdapter):
             self._protocol = self._select_protocol()
             protocol = self._protocol.upper()
             self._probe_data = {
-                "pci": f"dev=0x{self._nvapi.dev_id:04X} / "
+                "pci": f"dev=0x{getattr(self._nvapi, 'dev_id', 0):04X} / "
                        f"subven:subdev={self._nvapi.subsys & 0xFFFF:04X}:{self._nvapi.subsys >> 16:04X}",
                 "handshake": data[:8].hex(" ").upper(),
                 "protocol": protocol,
@@ -315,7 +316,9 @@ class ColorfulV1GpuAdapter(DeviceAdapter):
             self._mode = "bridge"
             self._probe_data = {
                 "bridge": str(self.bridge_dir / "gpu_color.txt"),
-                "note": f"NVAPI 不可用，转桥接模式: {exc}",
+                "note": (f"NVAPI 不可用，转桥接模式: {exc}；"
+                         "若已退出 iGame Center 仍握手失败，请完全关机并拔掉电源线约 10 秒后再开机，"
+                         "让显卡灯控控制器断电复位"),
             }
             self.connected = True
             return True
@@ -394,10 +397,12 @@ class ColorfulV1GpuAdapter(DeviceAdapter):
         thread.start()
 
     def _v2_stream_worker(self, stop: threading.Event) -> None:
-        # V2 控制器需要持续收到 Direct 帧才会保持点亮（只写一次会熄灭）
-        interval = 1.0 / 40.0
+        # V2 控制器需要持续收到 Direct 帧才会保持点亮（只写一次会熄灭）；
+        # 按 iGame Center 相近的 30fps 刷新，写入失败时指数退避，避免总线无响应时高频重试
+        interval = 1.0 / 30.0
         raised = rgb_animation.begin_high_resolution_timer()
         try:
+            failures = 0
             while not stop.is_set():
                 frame_start = time.monotonic()
                 try:
@@ -406,11 +411,15 @@ class ColorfulV1GpuAdapter(DeviceAdapter):
                             break
                         self._write_v2_target_locked(self._v2_target)
                         self._online = True
+                    failures = 0
+                    wait = interval - (time.monotonic() - frame_start)
+                    stop.wait(wait if wait > 0 else 0.005)
                 except Exception:  # noqa: BLE001
                     with self._lock:
                         self._online = False
-                wait = interval - (time.monotonic() - frame_start)
-                stop.wait(wait if wait > 0 else 0.005)
+                    failures += 1
+                    backoff = min(1.0, 0.08 * (2 ** min(failures, 4)))
+                    stop.wait(backoff)
         finally:
             rgb_animation.end_high_resolution_timer(raised)
 
@@ -509,8 +518,10 @@ class ColorfulV1GpuAdapter(DeviceAdapter):
                 protocol = self._protocol.upper()
                 dev_id = getattr(nvapi, "dev_id", 0)
                 subsys = getattr(nvapi, "subsys", 0)
-                if not isinstance(dev_id, int) or not isinstance(subsys, int):
-                    dev_id, subsys = 0, 0
+                if not isinstance(dev_id, int):
+                    dev_id = 0
+                if not isinstance(subsys, int):
+                    subsys = 0
                 self._probe_data = {
                     "pci": f"dev=0x{dev_id:04X} / "
                            f"subven:subdev={subsys & 0xFFFF:04X}:{subsys >> 16:04X}",

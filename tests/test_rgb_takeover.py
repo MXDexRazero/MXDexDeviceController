@@ -360,7 +360,7 @@ class TestColorfulGpuTakeover(unittest.TestCase):
                            "brightness": 100, "speed": 5,
                            "direction": "forward", "led_count": 1})
         self.assertTrue(adapter._v2_thread is not None and adapter._v2_thread.is_alive())
-        time.sleep(0.12)
+        time.sleep(0.16)
         adapter.disconnect()
         self.assertGreaterEqual(nv.write_packet.call_count, 3)
         self.assertTrue(adapter._v2_thread is None)

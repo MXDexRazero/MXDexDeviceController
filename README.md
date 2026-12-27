@@ -51,6 +51,10 @@
 - [9. 测试与重建宿主](#9-测试与重建宿主)
 - [10. 注意事项](#10-注意事项)
 - [11. 版本号与更新日志](#11-版本号与更新日志)
+- [12. 使用与依赖的代码项目和借鉴与参考的代码项目和致谢](#12-使用与依赖的代码项目和借鉴与参考的代码项目和致谢)
+  - [12.1 使用与依赖的代码项目](#121-使用与依赖的代码项目)
+  - [12.2 借鉴与参考的代码项目](#122-借鉴与参考的代码项目)
+  - [12.3 致谢](#123-致谢)
 
 ## 1. 项目概览
 
@@ -560,6 +564,53 @@ python -m unittest discover -s tests -v
 - 递增规则：程序重构 `v(n+1).0.0`；新增功能 `vx.(n+1).0`；修改功能 `vx.x.(n+1)`。每次改动功能后应自动递增版本号、更新 `CHANGELOG.md` 顶部记录（可用 [devices/about.py](devices/about.py) 的 `bump_version()` 计算新版本号）。
 - 全部更新日志见 [CHANGELOG.md](CHANGELOG.md)；面板「关于」页通过 `/api/about` 实时读取并展示当前版本号、更新日志、使用与借鉴的代码项目及致谢（版本号规则仅记录于本文件与 `CHANGELOG.md`，不在关于页显示）。
 - 项目现状、已知限制与技术债、后续路线图见 [PLAN.md](PLAN.md)。
+
+## 12. 使用与依赖的代码项目和借鉴与参考的代码项目和致谢
+
+> 本节与面板「关于」页展示内容一致，数据维护在 [devices/about.py](devices/about.py) 的 `USED_PROJECTS`、`REFERENCED_PROJECTS` 与 `THANKS` 中。
+
+### 12.1 使用与依赖的代码项目
+
+| 项目 | 角色 | 说明 |
+|---|---|---|
+| [Python 标准库](https://www.python.org/) | 运行时核心 | 核心运行零第三方 Python 依赖：ctypes、http.server、threading、struct、subprocess、winreg 等标准库实现全部控制逻辑。 |
+| [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) | 界面渲染引擎 | 承载可视化面板；使用系统 WebView2 Runtime 与项目附带的 WebView2Loader.dll、WebView2.h 构建原生宿主。 |
+| [Windows Win32 API](https://learn.microsoft.com/windows/win32/) | 系统接口 | SetupAPI 与 hid.dll 设备枚举/HID 读写、GDI 任务栏监控自绘、PDH 性能计数、WinUSB 与 SCSI 透传直连水冷屏、WASAPI 回环音频采集与音频会话程序枚举（音乐律动）。 |
+| [NVIDIA NVAPI](https://developer.nvidia.com/nvapi) | 显卡灯控接口 | 通过系统自带 nvapi64.dll 的 I2C 接口实现七彩虹 iGame 显卡 RGB 灯控（V1/V2 协议握手与逐灯帧下发）。 |
+| [NVIDIA NVML / nvidia-smi](https://developer.nvidia.com/nvidia-management-library-nvml) | 显卡超频与遥测 | 通过系统自带 nvml.dll 与 nvidia-smi 实现核心/显存偏移、功耗、温度上限、风扇控制与实时遥测。 |
+| [InpOut32 / inpoutx64](https://github.com/highresolutionenterprises/InpOut32) | 端口 I/O | 复用系统已安装的 inpoutx64.dll 访问 AMD FCH SMBus（内存灯条/内存温度）与 Nuvoton SuperIO 风扇 PWM 寄存器。 |
+| [FanControl](https://github.com/Rem0o/FanControl.Releases) | 风扇配置与桥接 | 读取 userConfig.json 自动发现并拆分各风扇控制器，输出 runtime/fan_targets.json 桥接文件；显卡转速参考其校准表。 |
+| [SignalRGB](https://www.signalrgb.com/) | 灯光生态桥接 | 桥接文件协同与第三方设备灯效兼容，同时兼容 SignalRGB 利民 LCD 插件的帧格式。 |
+| [七彩虹 iGameCenter（iGC）](https://www.colorful.cn/) | 交互参考与驱动接口 | GPU 超频页、任务栏监控与灯光控制页的功能/交互参考；复用其安装的 inpoutx64.dll 与 ENE CTIIO 驱动接口。 |
+| [华擎 ASRock Polychrome SYNC / ASRRGBLED](https://www.asrock.com/) | 主板灯控兼容 | 主板 USB HID 灯控灯区映射参考与桥接协同目标。 |
+| [利民 TRCC / TRCCCAP](https://www.thermalright.com/) | 水冷屏兼容 | 利民水冷显示屏协议兼容、TRCC 进程接管，以及 TRCCCAP 自带 ffmpeg 路径兼容。 |
+| [Pillow（PIL）](https://python-pillow.org/) | 可选媒体增强 | 可选依赖：水冷屏抗锯齿字体渲染，以及 PNG/JPG/GIF 图片解码与编码。 |
+| [FFmpeg](https://ffmpeg.org/) | 可选媒体增强 | 可选依赖：水冷屏视频解码为 RGB565/JPEG 原始帧流（自动查找 PATH 或 TRCCCAP 目录）。 |
+
+### 12.2 借鉴与参考的代码项目
+
+| 项目 | 角色 | 说明 |
+|---|---|---|
+| [OpenRGB](https://github.com/CalcProgrammer1/OpenRGB) | 协议实现参考 | 公开协议实现参考：ASRockPolychromeUSBController、ColorfulGPUController、ENESMBusController、Sinowealth10c、LogitechProtocolCommon。 |
+| [OpenPyAURA](https://gitlab.com/thelastguardian/openpyaura) | ENE 内存灯控协议参考 | auraramcontroller 给出 ENE DRAM SMBus 设备地址范围、寄存器读写与颜色缓冲布局。 |
+| [GccLite（gigabyte-rgb-lite）](https://github.com/jianghuifr/gigabyte-rgb-lite) | ENE 灯效参数逆向资料 | 记录 ENE DDR5 完整写序列与 0x80F2 灯效参数表（静态/呼吸/彩虹等），用于灯效模式映射。 |
+| [Mushkin Lumina Dynamic Lighting](https://github.com/ThatMarko/mushkin-lumina-dynamic-lighting) | ENE SMBus 安全访问参考 | 提供 CTIIO 安全访问方式与 `Global\Access_SMBUS.HTP.Method` 互斥量串行方案，避免有风险的块写 IOCTL。 |
+| [DeetsRGB](https://github.com/deets-137/DeetsRGB) | Sinowealth 键盘协议文档 | Monka K100（258A:010C）配置块与效果表偏移的协议文档参考。 |
+| [dram-rgb（undermoonn）](https://github.com/undermoonn/dram-rgb) | CTIIO 安全 IOCTL 参考 | 直接向 `\\.\CTIIO` 发送 12 字节内联请求的 Rust 实现，验证安全逐字节读写路径。 |
+| [WinRing0](https://github.com/GermanAizek/WinRing0) | 端口 I/O 权限调研 | 端口 I/O 与 SMBus 访问权限、IOCTL 资料调研参考（最终优先使用系统已有 inpoutx64）。 |
+| [OpenHardwareMonitor](https://github.com/openhardwaremonitor/openhardwaremonitor) | 硬件监控资料参考 | SuperIO 风扇/温度寄存器与硬件监控实现调研参考。 |
+| [OpenRazer / OpenRazer-Win32](https://github.com/openrazer/openrazer) | 外设灯控调研 | 开源外设灯控协议与 Windows 端口方案调研参考。 |
+| [ckb-next](https://github.com/ckb-next/ckb-next) | 外设灯控调研 | 键盘/鼠标灯效协议调研参考。 |
+| [PawnIO](https://pawnio.eu/) | 内核态 I/O 方案调研 | 内核态端口 I/O 方案评估参考；为保持零内核驱动，本项目未引入。 |
+| [libusb / hidapi](https://github.com/libusb/hidapi) | USB/HID 方案调研 | USB/HID 访问方案评估参考；最终采用 Win32 SetupAPI + hid.dll 原生封装以保留设备定制行为。 |
+| [libe131](https://github.com/hhromic/libe131) | 网络灯光协议调研 | E1.31/sACN 网络 DMX 协议调研参考（本项目控制本机设备，未引入）。 |
+| [NVFC](https://github.com/graphitemaster/NVFC) | NVIDIA 控制库调研 | NVIDIA 监控/超频/风扇 C++ 库评估参考；本项目直接使用系统 NVML/NVAPI 以避免驱动兼容与冲突问题。 |
+| trcc-linux 协议资料 | 利民 LCD 协议表参考 | 利民水冷屏分辨率与线序旋转（base, invert）协议表参考，与 TRCC 保持一致。 |
+| 设备厂商协议资料 | 外设协议分析 | 罗技 HID++ 2.0（LIGHTSPEED 0x8070）、SteelSeries Arctis GameBuds 0xB0/0xB7、Compx 2.4G 0x13/0x4A 等协议分析与实测资料。 |
+
+### 12.3 致谢
+
+感谢 OpenRGB、OpenPyAURA、GccLite、Mushkin Lumina、DeetsRGB、dram-rgb、WinRing0、OpenHardwareMonitor、OpenRazer、ckb-next、PawnIO、libusb/hidapi、libe131、NVFC 等开源项目与社区资料，也感谢 Python、Microsoft Edge WebView2、NVIDIA、FanControl、SignalRGB、InpOut32、七彩虹 iGameCenter、华擎、利民、Pillow 与 FFmpeg 提供的软件与文档支持。没有这些公开的实现、协议资料与工具，本项目无法完成对整机硬件的直控与兼容。
 
 ## 相关文档
 

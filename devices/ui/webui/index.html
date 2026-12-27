@@ -1115,7 +1115,7 @@ tr:hover td{background:rgba(255,255,255,.025)}
               <button class="btn sm" id="dependency-check-btn" onclick="checkDependencies(true)">检查依赖</button></div>
           </div>
           <div id="dependency-list"><div class="small">打开设置页后自动检查运行环境与外部依赖，也可点击「检查依赖」重新检测。</div></div>
-          <p class="small" style="margin-top:14px">可修改依赖会优先使用自定义路径，留空恢复自动查找（ffmpeg 仍支持环境变量 MXDEX_FFMPEG）。检查只读取系统与文件状态，不修改任何硬件或设备配置；已加载的 DLL（nvml.dll / inpoutx64.dll）修改路径后需重启程序生效。</p>
+          <p class="small" style="margin-top:14px">可修改依赖会优先使用自定义路径，输入后自动保存，留空或点击「恢复自动查找」会清除自定义路径（ffmpeg 仍支持环境变量 MXDEX_FFMPEG）。检查只读取系统与文件状态，不修改任何硬件或设备配置；已加载的 DLL（nvml.dll / inpoutx64.dll）修改路径后需重启程序生效。</p>
         </div>
         <div class="card">
           <div class="card-head"><h3>功能开关</h3><span class="hint">按需启用或关闭各功能模块（关闭不影响实体设备显示）</span></div>
@@ -4246,29 +4246,62 @@ function renderDependencies(){
       input.type = 'text'; input.id = 'dep-path-' + item.key;
       input.placeholder = item.default_hint || '输入完整路径，留空自动查找';
       input.value = item.configured_path || '';
-      input.onkeydown = (e) => { if(e.key === 'Enter') saveDependencyPath(item.key); };
-      const save = document.createElement('button'); save.className = 'btn sm primary'; save.textContent = '保存路径';
-      save.onclick = () => saveDependencyPath(item.key);
+      input.oninput = () => scheduleDependencyPathSave(item.key, input.value.trim());
+      input.onkeydown = (e) => {
+        if(e.key === 'Enter'){
+          if(dependencySaveTimers[item.key]){ clearTimeout(dependencySaveTimers[item.key]); dependencySaveTimers[item.key] = 0; }
+          commitDependencyPath(item.key, input.value.trim());
+        }
+      };
+      const status = document.createElement('span');
+      status.id = 'dep-status-' + item.key; status.className = 'small'; status.textContent = '输入后自动保存';
       const clear = document.createElement('button'); clear.className = 'btn sm ghost'; clear.textContent = '恢复自动查找';
-      clear.onclick = () => saveDependencyPath(item.key, '');
-      line.appendChild(input); line.appendChild(save); line.appendChild(clear);
+      clear.onmousedown = () => {
+        if(dependencySaveTimers[item.key]){ clearTimeout(dependencySaveTimers[item.key]); dependencySaveTimers[item.key] = 0; }
+      };
+      clear.onclick = async () => {
+        input.value = '';
+        await commitDependencyPath(item.key, '');
+        await checkDependencies(false);
+      };
+      line.appendChild(input); line.appendChild(clear); line.appendChild(status);
       row.appendChild(line);
       if(item.default_hint){ const h = document.createElement('div'); h.className = 'dep-hint'; h.textContent = '默认查找：' + item.default_hint; row.appendChild(h); }
     }
     box.appendChild(row);
   });
 }
-async function saveDependencyPath(key, forcePath){
-  const input = $('dep-path-' + key);
-  const path = forcePath !== undefined ? forcePath : (input ? input.value.trim() : '');
+const dependencySaveTimers = {};
+function depSaveStatus(key, text, isErr){
+  const el = $('dep-status-' + key);
+  if(!el) return;
+  el.textContent = text;
+  el.style.color = isErr ? 'var(--err)' : 'var(--dim)';
+}
+function scheduleDependencyPathSave(key, value){
+  if(dependencySaveTimers[key]) clearTimeout(dependencySaveTimers[key]);
+  depSaveStatus(key, '等待自动保存...', false);
+  dependencySaveTimers[key] = setTimeout(() => {
+    dependencySaveTimers[key] = 0;
+    commitDependencyPath(key, value);
+  }, 700);
+}
+async function commitDependencyPath(key, path){
+  depSaveStatus(key, '正在保存...', false);
   try{
     const res = await api('set_dependency_path', {key, path});
-    if(res && res.message) toast(res.message);
     if(S && S.dependencies){ S.dependencies.paths = S.dependencies.paths || {}; S.dependencies.paths[key] = (res && res.path) || ''; }
-    dependencyData = null;
-    await checkDependencies(false);
-    await refresh();
-  }catch(e){ toast(e.message, true); }
+    const item = dependencyData && dependencyData.items && dependencyData.items.find(i => i.key === key);
+    if(item) item.configured_path = (res && res.path) || '';
+    depSaveStatus(key, path ? '已自动保存' : '已恢复自动查找', false);
+    const active = document.activeElement;
+    const editing = active && active.id && active.id.startsWith('dep-path-');
+    if(!editing) checkDependencies(false);
+    return true;
+  }catch(e){
+    depSaveStatus(key, '保存失败：' + e.message, true);
+    return false;
+  }
 }
 /* ---- 首次依赖检查与自动安装 ---- */
 let dsWizardAutoShown = false;

@@ -2,7 +2,7 @@
 
 整机 RGB 灯光、逐控制器风扇、整机水冷显示屏、NVIDIA GPU 超频调校统一控制台程序。
 
-- 当前版本：`v0.16.4`
+- 当前版本：`v0.16.5`
 - 运行平台：Windows 10 / 11 x64
 - 运行环境：Python 3.9+（核心零第三方 Python 依赖）
 - 开源许可：GPL-2.0-or-later，详见[13. 许可证](#13-许可证)
@@ -196,7 +196,7 @@ python MXDexDeviceController.py battery --json
 - 下载时实时显示进度与速度，若速度持续低于 100 KB/s 超过 10 秒则自动停止下载并给出手动下载地址；点击「手动下载」会停止当前下载、打开下载页面，并提示安装完成后将对应程序路径粘贴到输入框（自动聚焦输入框）。
 - FFmpeg 自动安装到 `runtime/deps/ffmpeg/ffmpeg.exe`，Pillow 从 PyPI 下载适配当前 Python 版本的 Windows wheel 并解压到 `runtime/deps/pillow/`。
 - 设置页「首次依赖检查与自动安装」卡片可随时重新检测、下载或修改路径，首次检查完成状态保存在 `runtime/preferences.json` 的 `dependency_setup`，依赖路径保存在 `dependency_paths`。
-- 设置页「依赖检查与路径设置」卡片还可查看运行环境/外部依赖详情并自定义 ffmpeg / nvidia-smi / nvml / inpoutx64 / pillow 路径。
+- 设置页「依赖检查与路径设置」卡片还可查看运行环境/外部依赖详情并自定义 ffmpeg / nvidia-smi / nvml / inpoutx64 / pillow 路径；路径输入后自动保存（约 700ms 防抖，回车立即保存），输入框右侧显示保存状态，留空或点击「恢复自动查找」会清除自定义路径并重新检测。
 
 依赖说明见 [requirements.txt](requirements.txt)。
 
@@ -207,7 +207,7 @@ python MXDexDeviceController.py battery --json
 
 ### 4.7 关于页
 
-左侧导航底部「关于」页显示项目名称与当前版本号（取自 [devices/constants.py](devices/constants.py) 的 `APP_VERSION`，当前 `v0.16.4`）、全部使用与借鉴的代码项目及致谢，并直接读取根目录 [CHANGELOG.md](CHANGELOG.md) 展示完整更新日志（版本号递增规则记录在 `CHANGELOG.md` 与「[11. 版本号与更新日志](#11-版本号与更新日志)」，不在关于页内显示）；数据由 [devices/about.py](devices/about.py) 通过本地接口 `/api/about` 提供，左侧栏底部同步显示当前版本号。规划文档见 [PLAN.md](PLAN.md)。
+左侧导航底部「关于」页显示项目名称与当前版本号（取自 [devices/constants.py](devices/constants.py) 的 `APP_VERSION`，当前 `v0.16.5`）、全部使用与借鉴的代码项目及致谢，并直接读取根目录 [CHANGELOG.md](CHANGELOG.md) 展示完整更新日志（版本号递增规则记录在 `CHANGELOG.md` 与「[11. 版本号与更新日志](#11-版本号与更新日志)」，不在关于页内显示）；数据由 [devices/about.py](devices/about.py) 通过本地接口 `/api/about` 提供，左侧栏底部同步显示当前版本号。规划文档见 [PLAN.md](PLAN.md)。
 
 ## 5. 硬件控制指南
 
@@ -564,7 +564,7 @@ python -m unittest discover -s tests -v
 
 ## 11. 版本号与更新日志
 
-- 当前版本：`v0.16.4`。版本号定义在 [devices/constants.py](devices/constants.py) 的 `APP_VERSION`，控制台、Web 面板侧栏与「关于」页统一读取该值。
+- 当前版本：`v0.16.5`。版本号定义在 [devices/constants.py](devices/constants.py) 的 `APP_VERSION`，控制台、Web 面板侧栏与「关于」页统一读取该值。
 - 递增规则：程序重构 `v(n+1).0.0`；新增功能 `vx.(n+1).0`；修改功能 `vx.x.(n+1)`。每次改动功能后应自动递增版本号、更新 `CHANGELOG.md` 顶部记录（可用 [devices/about.py](devices/about.py) 的 `bump_version()` 计算新版本号）。
 - 全部更新日志见 [CHANGELOG.md](CHANGELOG.md)；面板「关于」页通过 `/api/about` 实时读取并展示当前版本号、更新日志、使用与借鉴的代码项目及致谢（版本号规则仅记录于本文件与 `CHANGELOG.md`，不在关于页显示）。
 - 项目现状、已知限制与技术债、后续路线图见 [PLAN.md](PLAN.md)。

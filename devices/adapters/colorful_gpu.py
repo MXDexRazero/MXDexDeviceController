@@ -510,7 +510,10 @@ class ColorfulV1GpuAdapter(DeviceAdapter):
                 nvapi = _NvapiI2C()
                 ok, data = nvapi.handshake()
                 if not ok:
-                    raise RuntimeError("GPU 灯控握手失败（可能仍被 iGameCenter 等程序占用）")
+                    raise RuntimeError(
+                        "GPU 灯控握手失败（可能仍被 iGameCenter 等程序占用；"
+                        "若已停止占用仍失败，请完全关机并拔掉电源线约 10 秒后再开机，"
+                        "让显卡灯控控制器断电复位）")
                 self._nvapi = nvapi
                 self._protocol = self._select_protocol()
                 self._mode = "real"

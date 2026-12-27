@@ -223,6 +223,7 @@ THANKS = (
     "也感谢 Python、Microsoft Edge WebView2、NVIDIA、FanControl、SignalRGB、InpOut32、"
     "七彩虹 iGameCenter、华擎、利民、Pillow 与 FFmpeg 提供的软件与文档支持。"
     "没有这些公开的实现、协议资料与工具，本项目无法完成对整机硬件的直控与兼容。"
+    "特别感谢深度求索（DeepSeek）的 DeepSeek-V4.1-Flash-1214 模型在项目代码实现、调试与文档整理过程中提供的辅助支持。"
 )
 
 

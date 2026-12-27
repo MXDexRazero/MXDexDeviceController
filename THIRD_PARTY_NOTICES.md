@@ -1,6 +1,6 @@
 # 第三方组件与许可说明
 
-本项目 **MXDexDeviceController** 以 GNU General Public License v2.0 或更高版本（GPL-2.0-or-later）发布，完整条款见 [LICENSE](LICENSE)，项目许可证说明见 [README.md](README.md#13-许可证)。
+本项目 **MXDexDeviceController**（简称 **MDC**）以 GNU General Public License v2.0 或更高版本（GPL-2.0-or-later）发布，完整条款见 [LICENSE](LICENSE)，项目许可证说明见 [README.md](README.md#13-许可证)。
 
 以下第三方项目的版权归各自作者所有，分别适用其自身许可条款，不属于本项目版权。
 

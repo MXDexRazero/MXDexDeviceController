@@ -2,6 +2,7 @@
 
 整机 RGB 灯光、逐控制器风扇、整机水冷显示屏、NVIDIA GPU 超频调校统一控制台程序。
 
+- 项目简称：**MDC**
 - 当前版本：`v0.16.5`
 - 运行平台：Windows 10 / 11 x64
 - 运行环境：Python 3.9+（核心零第三方 Python 依赖）
@@ -62,7 +63,7 @@
 
 ## 1. 项目概览
 
-MXDexDeviceController 是面向 Windows 10 / 11 x64 的整机硬件统一控制台，覆盖 RGB 灯光、逐控制器风扇、水冷显示屏、NVIDIA GPU 超频、无线外设电量、任务栏监控与可选依赖安装，提供交互式命令行（TUI）、CLI 子命令、WebView2 可视化面板与后台托盘四种入口。
+MXDexDeviceController（简称 **MDC**，下同）是面向 Windows 10 / 11 x64 的整机硬件统一控制台，覆盖 RGB 灯光、逐控制器风扇、水冷显示屏、NVIDIA GPU 超频、无线外设电量、任务栏监控与可选依赖安装，提供交互式命令行（TUI）、CLI 子命令、WebView2 可视化面板与后台托盘四种入口。
 
 - **多硬件统一控制**：七彩虹 GPU（NVAPI I2C）、华擎主板 USB HID、Monka K100 键盘、罗技 G502 LIGHTSPEED 鼠标、光威 DDR5 内存灯条（ENE DRAM SMBus）、Nuvoton NCT6799D 风扇控制器、利民 Dynamic Vision / 寒冰堡垒水冷屏、NVIDIA GPU 超频、三款无线外设电量与 Windows 任务栏监控。
 - **直控优先、明确降级**：优先真实硬件直控（`real`）；设备不可用时退回桥接文件（`bridge`）或虚拟仿真（`simulated`），并在面板提示与事件日志留痕。

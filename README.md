@@ -5,12 +5,15 @@
 - 当前版本：`v0.16.4`
 - 运行平台：Windows 10 / 11 x64
 - 运行环境：Python 3.9+（核心零第三方 Python 依赖）
+- 开源许可：GPL-2.0-or-later，详见[13. 许可证](#13-许可证)
 
 ## 文档导航
 
 | 文档 | 内容 |
 |---|---|
 | [README.md](README.md) | 使用、功能与实现说明（本文件） |
+| [LICENSE](LICENSE) | GNU General Public License v2.0 完整条款 |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | 第三方组件、参考项目与许可说明 |
 | [CHANGELOG.md](CHANGELOG.md) | 全部版本更新日志与版本号递增规则 |
 | [PLAN.md](PLAN.md) | 项目规划：现状基线、已知限制与技术债、路线图 |
 | [requirements.txt](requirements.txt) | Python 运行环境与可选增强依赖说明 |
@@ -55,6 +58,7 @@
   - [12.1 使用与依赖的代码项目](#121-使用与依赖的代码项目)
   - [12.2 借鉴与参考的代码项目](#122-借鉴与参考的代码项目)
   - [12.3 致谢](#123-致谢)
+- [13. 许可证](#13-许可证)
 
 ## 1. 项目概览
 
@@ -612,8 +616,39 @@ python -m unittest discover -s tests -v
 
 感谢 OpenRGB、OpenPyAURA、GccLite、Mushkin Lumina、DeetsRGB、dram-rgb、WinRing0、OpenHardwareMonitor、OpenRazer、ckb-next、PawnIO、libusb/hidapi、libe131、NVFC 等开源项目与社区资料，也感谢 Python、Microsoft Edge WebView2、NVIDIA、FanControl、SignalRGB、InpOut32、七彩虹 iGameCenter、华擎、利民、Pillow 与 FFmpeg 提供的软件与文档支持。没有这些公开的实现、协议资料与工具，本项目无法完成对整机硬件的直控与兼容。
 
+## 13. 许可证
+
+本项目采用 **GNU General Public License v2.0 或更高版本（GPL-2.0-or-later）** 发布，完整许可证条款见 [LICENSE](LICENSE)。
+
+```text
+Copyright (C) 2026 MXDexRazero
+
+This program is free software; you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation; either version 2 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+```
+
+### 13.1 为什么选择 GPL-2.0-or-later
+
+- **与参考实现保持一致**：项目部分硬件协议适配参考并改写了 OpenRGB 的驱动实现（`ASRockPolychromeUSBController`、`ColorfulGPUController`、`LogitechProtocolCommon`、`SinowealthKeyboard10cController`、`ENESMBusController`），OpenRGB 源文件标注 `SPDX-License-Identifier: GPL-2.0-or-later`。按其 GPL 衍生分发要求，项目整体采用兼容的 GPL-2.0-or-later。
+- **宽松许可不适用当前代码**：MIT / BSD / Apache-2.0 等许可无法覆盖由 OpenRGB 改写而来的适配实现；若希望改用宽松许可，需先重写或移除相关衍生代码。
+- **升级空间**：GPL-2.0-or-later 允许后续按 GPL-3.0 分发，同时可兼容项目参考的 MIT 许可资料（OpenRGB GPL-2.0-or-later、GccLite MIT、Mushkin Lumina MIT、dram-rgb MIT 等）。其余仅作资料参考的项目（如 OpenPyAURA、DeetsRGB 等）具体许可以原仓库为准。
+- **第三方组件单独适用其许可**：随仓库或发布包提供的 Microsoft Edge WebView2 SDK / `WebView2Loader.dll`、发布包内置的 Python 3.14.7 embeddable runtime，以及可选的 Pillow / FFmpeg 等不适用本项目 GPL，分别遵循各自许可，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+- 以上为基于代码来源的许可证选择说明，不构成法律意见；对外分发或商用前请自行核对相关项目的许可与署名要求。
+
 ## 相关文档
 
+- [许可证 LICENSE](LICENSE)
+- [第三方组件与许可说明 THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 - [更新日志 CHANGELOG.md](CHANGELOG.md)
 - [项目规划 PLAN.md](PLAN.md)
 - [依赖说明 requirements.txt](requirements.txt)

@@ -567,6 +567,7 @@ python -m unittest discover -s tests -v
 
 - 当前版本：`v0.16.5`。版本号定义在 [devices/constants.py](devices/constants.py) 的 `APP_VERSION`，控制台、Web 面板侧栏与「关于」页统一读取该值。
 - 递增规则：程序重构 `v(n+1).0.0`；新增功能 `vx.(n+1).0`；修改功能 `vx.x.(n+1)`。每次改动功能后应自动递增版本号、更新 `CHANGELOG.md` 顶部记录（可用 [devices/about.py](devices/about.py) 的 `bump_version()` 计算新版本号）。
+- 发布命名约定：新建 GitHub Release 时，发布标题统一使用「缩写 + 版本号」格式，即 `MDC vX.Y.Z`（例如 `MDC v0.16.6`）；安装包与便携包文件名统一使用 `MDC-vX.Y.Z-setup.exe` / `MDC-vX.Y.Z-portable.zip`。Git 标签保持 `vX.Y.Z`，以与 `CHANGELOG.md` 及关于页的版本解析规则一致。
 - 全部更新日志见 [CHANGELOG.md](CHANGELOG.md)；面板「关于」页通过 `/api/about` 实时读取并展示当前版本号、更新日志、使用与借鉴的代码项目及致谢（版本号规则仅记录于本文件与 `CHANGELOG.md`，不在关于页显示）。
 - 项目现状、已知限制与技术债、后续路线图见 [PLAN.md](PLAN.md)。
 

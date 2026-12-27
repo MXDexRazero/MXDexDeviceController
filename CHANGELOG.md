@@ -2,6 +2,14 @@
 
 本文件记录 MXDexDeviceController 的全部版本更新历史，最新版本排在最前。
 
+## 相关文档
+
+- [项目说明 README.md](README.md)
+- [项目规划 PLAN.md](PLAN.md)
+- [第三方组件与许可说明 THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+- [许可证 LICENSE](LICENSE)
+- [依赖说明 requirements.txt](requirements.txt)
+
 ## 版本号规则
 
 - 程序重构：`v(n+1).0.0`（主版本号 +1，次版本号与修订号归零）

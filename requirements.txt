@@ -1,4 +1,5 @@
 # MXDexDeviceController（简称 MDC）核心运行零第三方依赖（仅 Python 3.9+ 标准库）。
+# 相关文档（仓库根目录）：README.md、CHANGELOG.md、PLAN.md、THIRD_PARTY_NOTICES.md、LICENSE
 # 以下为可选增强依赖（不安装也能运行，仅退化部分渲染/媒体能力）：
 # Pillow>=9.0           # 水冷屏抗锯齿字体/PNG/JPG/GIF/JPEG 编码（推荐安装）
 #   pip install Pillow

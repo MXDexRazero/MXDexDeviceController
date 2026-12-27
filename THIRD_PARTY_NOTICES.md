@@ -4,6 +4,14 @@
 
 以下第三方项目的版权归各自作者所有，分别适用其自身许可条款，不属于本项目版权。
 
+## 相关文档
+
+- [项目说明 README.md](README.md)
+- [更新日志 CHANGELOG.md](CHANGELOG.md)
+- [项目规划 PLAN.md](PLAN.md)
+- [许可证 LICENSE](LICENSE)
+- [依赖说明 requirements.txt](requirements.txt)
+
 ## 1. 构成衍生实现的 GPL 项目
 
 - **[OpenRGB](https://github.com/CalcProgrammer1/OpenRGB)** — GPL-2.0-or-later（源文件头标注 `SPDX-License-Identifier: GPL-2.0-or-later`）。

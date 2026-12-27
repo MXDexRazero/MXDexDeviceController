@@ -1,13 +1,21 @@
 # 项目规划（Roadmap）
 
 本文件回答三个问题：项目现在做到哪、还有哪些已知缺口、下一步按什么顺序推进。
-使用与实现说明见 `README.md`，已发布版本的变更见 `CHANGELOG.md`，三者分工不重复。
+使用与实现说明见 [README.md](README.md)，已发布版本的变更见 [CHANGELOG.md](CHANGELOG.md)，第三方组件与许可说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，三者分工不重复。
 
 - 项目简称：**MDC**（MXDexDeviceController）
 - 文档版本：`v2.0`（2026-12-28）
 - 当前基线：`v0.16.4`（`devices/constants.py` 的 `APP_VERSION`）
-- 维护约定：路线图条目落地后记入 `CHANGELOG.md` 对应版本记录，并从本文档「路线图」中移除；版本号按 `CHANGELOG.md` 的递增规则（重构 → 主版本，新增功能 → 次版本，修改功能 → 修订号）在实施时确定，下文版本号为按当前规则给出的建议目标。
+- 维护约定：路线图条目落地后记入 [CHANGELOG.md](CHANGELOG.md) 对应版本记录，并从本文档「路线图」中移除；版本号按 `CHANGELOG.md` 的递增规则（重构 → 主版本，新增功能 → 次版本，修改功能 → 修订号）在实施时确定，下文版本号为按当前规则给出的建议目标。
 - 状态标记：`待办` / `进行中` / `已完成` / `搁置`。
+
+## 相关文档
+
+- [项目说明 README.md](README.md)
+- [更新日志 CHANGELOG.md](CHANGELOG.md)
+- [第三方组件与许可说明 THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+- [许可证 LICENSE](LICENSE)
+- [依赖说明 requirements.txt](requirements.txt)
 
 ### 文档修订记录
 

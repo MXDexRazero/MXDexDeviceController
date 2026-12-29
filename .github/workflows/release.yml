@@ -1,0 +1,96 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Resolve version and check existing release
+        id: check
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Select-String -Path devices/constants.py -Pattern '^APP_VERSION\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          $tag = "v$version"
+          $setup = "MDC-$tag-setup.exe"
+          $portable = "MDC-$tag-portable.zip"
+          $skip = $false
+          $names = @()
+          $raw = (gh api "repos/${{ github.repository }}/releases/tags/$tag" 2>$null) -join "`n"
+          if ($LASTEXITCODE -eq 0 -and $raw) {
+            $rel = $raw | ConvertFrom-Json
+            $names = @($rel.assets | ForEach-Object { $_.name })
+            if (($names -contains $setup) -and ($names -contains $portable)) {
+              $skip = $true
+            }
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "setup=$setup" >> $env:GITHUB_OUTPUT
+          "portable=$portable" >> $env:GITHUB_OUTPUT
+          "skip=$($skip.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          if ($skip) {
+            Write-Host "Release $tag 已包含 $setup 与 $portable，跳过打包与发布。"
+          } else {
+            Write-Host "Release $tag 尚未完整打包，开始构建 MDC $tag。"
+          }
+
+      - name: Install Inno Setup
+        if: steps.check.outputs.skip != 'true'
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+
+      - name: Build portable and installer
+        if: steps.check.outputs.skip != 'true'
+        shell: pwsh
+        run: python tools/build_release.py --output-dir dist
+
+      - name: Upload build artifacts
+        if: steps.check.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: MDC-${{ steps.check.outputs.tag }}-packages
+          path: |
+            dist/MDC-*.exe
+            dist/MDC-*.zip
+            dist/SHA256SUMS.txt
+            dist/release-notes.md
+
+      - name: Publish GitHub Release
+        if: steps.check.outputs.skip != 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ steps.check.outputs.tag }}"
+          $setup = "dist/${{ steps.check.outputs.setup }}"
+          $portable = "dist/${{ steps.check.outputs.portable }}"
+          $raw = (gh api "repos/${{ github.repository }}/releases/tags/$tag" 2>$null) -join "`n"
+          if ($LASTEXITCODE -eq 0 -and $raw) {
+            gh release upload $tag $setup $portable --clobber
+            gh release edit $tag --title "MDC $tag" --notes-file dist/release-notes.md
+          } else {
+            gh release create $tag $setup $portable --title "MDC $tag" --notes-file dist/release-notes.md --target "$env:GITHUB_SHA"
+          }

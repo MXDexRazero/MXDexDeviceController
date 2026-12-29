@@ -18,6 +18,9 @@ native/*.exp
 native/*.lib
 native/build/
 
+# Build output
+dist/
+
 # Misc
 *.log
 *.pid

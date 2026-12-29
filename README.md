@@ -53,6 +53,7 @@
 - [7. 扩展新的设备类型](#7-扩展新的设备类型)
 - [8. 目录结构](#8-目录结构)
 - [9. 测试与重建宿主](#9-测试与重建宿主)
+  - [9.1 自动打包与发布](#91-自动打包与发布)
 - [10. 注意事项](#10-注意事项)
 - [11. 版本号与更新日志](#11-版本号与更新日志)
 - [12. 使用与依赖的代码项目和借鉴与参考的代码项目和致谢](#12-使用与依赖的代码项目和借鉴与参考的代码项目和致谢)
@@ -492,7 +493,11 @@ MXDexDeviceController/
 ├── PLAN.md                       # 项目规划（现状基线、已知限制与技术债、路线图）
 ├── README.md                     # 本文件
 ├── requirements.txt              # Python 运行环境与可选增强依赖说明
-├── .gitignore                    # 忽略 runtime/、缓存与原生编译中间产物
+├── LICENSE                       # GNU GPL v2.0 许可证文本
+├── THIRD_PARTY_NOTICES.md        # 第三方组件、参考项目与许可说明
+├── .gitignore                    # 忽略 runtime/、dist/、缓存与原生编译中间产物
+├── .github/
+│   └── workflows/release.yml     # GitHub Actions：推送 main 自动打包并发布 Release
 ├── bin/                          # 原生 WebView2 宿主与加载器
 │   ├── MXDexWebViewHost.exe      # Win32 + WebView2 原生消息循环宿主（内嵌应用图标）
 │   ├── mxdex.ico                 # 应用图标（网页 brand 同款蓝色渐变 M）
@@ -502,7 +507,9 @@ MXDexDeviceController/
 │   ├── app.rc / mxdex.ico        # 窗口/EXE 图标资源
 │   ├── build.bat
 │   └── include/WebView2.h
-├── tools/make_icon.py            # 生成多尺寸图标（纯标准库）
+├── tools/
+│   ├── build_release.py          # 构建 MDC 便携包与安装包（纯标准库 + Inno Setup）
+│   └── make_icon.py              # 生成多尺寸图标（纯标准库）
 ├── config/
 │   ├── devices.json              # 设备清单（实例，可引用 support_id）
 │   ├── device_support.json       # 设备支持列表（独立文件，可导入数据库）
@@ -537,6 +544,8 @@ MXDexDeviceController/
 │   ├── lcd_transport.py          # WinUSB(87AD)/SCSI(0402) 直连协议与 TRCC 接管
 │   ├── lcd_render.py             # 多分辨率渲染（时钟/监控/仪表/图片/GIF/视频/彩虹）
 │   ├── battery.py                # 无线外设电池监测（Compx 2.4G / Logitech HID++ / GameBuds 0xB0）
+│   ├── elevation.py              # 启动自动提权（UAC 管理员权限）
+│   ├── lcd_fonts.py              # 水冷屏系统字体枚举、加载与字体选择对话框
 │   ├── autostart.py              # Windows 开机自启（HKCU Run）
 │   └── ui/                       # console.py / cli.py / web_panel.py / web_bridge.py / tray.py / taskbar_monitor.py / formatting.py
 │       └── webui/index.html      # WebView2 面板页面（HTML/CSS/JS）
@@ -557,6 +566,24 @@ python -m unittest discover -s tests -v
 
 测试目录见 [tests/](tests/)，原生宿主源码见 [native/webview_host.c](native/webview_host.c)，编译脚本见 [native/build.bat](native/build.bat)。
 
+### 9.1 自动打包与发布
+
+推送 `main` 分支或在 GitHub Actions 页面手动触发 [`.github/workflows/release.yml`](.github/workflows/release.yml) 时，GitHub 机器人会自动执行打包与发布：
+
+1. 读取 [devices/constants.py](devices/constants.py) 的 `APP_VERSION`，通过 GitHub API 检查标签 `vX.Y.Z` 的 Release 是否已同时包含 `MDC-vX.Y.Z-setup.exe` 与 `MDC-vX.Y.Z-portable.zip`；若已包含则跳过本次构建与发布。
+2. 否则运行 [tools/build_release.py](tools/build_release.py)：从当前提交导出仓库文件，下载 Python 3.14.7 embeddable 运行时组装便携包，使用 Inno Setup 6 编译安装包，并生成 `SHA256SUMS.txt` 与发布说明。
+3. 以标题 `MDC vX.Y.Z`、标签 `vX.Y.Z` 创建或更新 GitHub Release 并上传两个附件；同一版本已完整打包后再次推送不会重复发布。
+
+本地手动打包（需已安装 Inno Setup 6，Windows 环境）：
+
+```powershell
+python tools/build_release.py
+# 可选：指定本地 Python embeddable 压缩包或 ISCC.exe
+python tools/build_release.py --python-embed-zip C:\path\python-3.14.7-embed-amd64.zip --iscc "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+```
+
+产物输出到 `dist/`（已由 `.gitignore` 忽略）。
+
 ## 10. 注意事项
 
 - **软件冲突**：SignalRGB / Polychrome / iGame Center 不可同时接管同一路灯控；FanControl 与主板调速软件同理。若应用白色后显卡仍是默认彩虹灯效，请退出 iGame Center（含后台 `iGameCenterService`）后重新点击"应用灯光"（面板接管监测会识别 `iGameCenter.Service.exe` / `iGameCenter.PresentMon.exe`，点击「拿回灯光控制权」会先停止 `iGameCenterService` 服务并结束占用进程）。若显卡已退出 iGame Center / 停止服务、甚至重启显卡设备后 NVAPI 握手仍失败（灯控 I2C 地址 `0x61` 完全无应答），说明显卡 RGB 主控 MCU 已进入 I2C 死锁状态，需要完全关机并拔掉电源线约 10 秒后再开机，让灯控控制器断电复位。华擎主板灯控被 Polychrome SYNC 占用时同理，可先退出 Polychrome。
@@ -574,7 +601,7 @@ python -m unittest discover -s tests -v
 
 - 当前版本：`v0.18.5`。版本号定义在 [devices/constants.py](devices/constants.py) 的 `APP_VERSION`，控制台、Web 面板侧栏与「关于」页统一读取该值。
 - 递增规则：程序重构 `v(n+1).0.0`；新增功能 `vx.(n+1).0`；修改功能 `vx.x.(n+1)`。每次改动功能后应自动递增版本号、更新 `CHANGELOG.md` 顶部记录（可用 [devices/about.py](devices/about.py) 的 `bump_version()` 计算新版本号）。
-- 发布命名约定：新建 GitHub Release 时，发布标题统一使用「缩写 + 版本号」格式，即 `MDC vX.Y.Z`（例如 `MDC v0.17.1`）；安装包与便携包文件名统一使用 `MDC-vX.Y.Z-setup.exe` / `MDC-vX.Y.Z-portable.zip`。Git 标签保持 `vX.Y.Z`，以与 `CHANGELOG.md` 及关于页的版本解析规则一致。
+- 发布命名约定：新建 GitHub Release 时，发布标题统一使用「缩写 + 版本号」格式，即 `MDC vX.Y.Z`（例如 `MDC v0.17.1`）；安装包与便携包文件名统一使用 `MDC-vX.Y.Z-setup.exe` / `MDC-vX.Y.Z-portable.zip`。Git 标签保持 `vX.Y.Z`，以与 `CHANGELOG.md` 及关于页的版本解析规则一致。该流程由 [`.github/workflows/release.yml`](.github/workflows/release.yml) 自动执行，见 [9.1 自动打包与发布](#91-自动打包与发布)。
 - 全部更新日志见 [CHANGELOG.md](CHANGELOG.md)；面板「关于」页通过 `/api/about` 实时读取并展示当前版本号、更新日志、使用与借鉴的代码项目及致谢（版本号规则仅记录于本文件与 `CHANGELOG.md`，不在关于页显示）。
 - 项目现状、已知限制与技术债、后续路线图见 [PLAN.md](PLAN.md)。
 

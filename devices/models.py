@@ -1,6 +1,7 @@
 """设备状态数据模型与参数校验。"""
 from __future__ import annotations
 
+import json
 import re
 import time
 from dataclasses import asdict, dataclass, field
@@ -355,6 +356,117 @@ def _parse_lcd_list(value: Any, label: str) -> List[Any]:
     raise ValueError(f"{label}格式无效")
 
 
+def _normalize_font_family(value: Any) -> str:
+    """字体族名称：空 = 默认；预设名称统一大小写；其余允许任意系统字体（最多 64 字符）。"""
+    raw = str(value or "").strip()
+    if not raw:
+        return ""
+    if len(raw) > 64:
+        raise ValueError("字体名称过长（最多 64 字符）")
+    fam_map = {f.lower(): f for f in C.LCD_FONT_FAMILIES if f}
+    return fam_map.get(raw.lower(), raw)
+
+
+def _parse_lcd_source_map(value: Any, label: str) -> Dict[str, str]:
+    """解析监控项采集源覆盖：{cpu/gpu/ram/fan: 采集源}，空值表示沿用默认组合源。"""
+    if value is None or value == "":
+        return {}
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            raise ValueError(f"{label}格式无效") from None
+    if not isinstance(value, dict):
+        raise ValueError(f"{label}格式无效")
+    out: Dict[str, str] = {}
+    for raw_key, raw_val in value.items():
+        key = str(raw_key or "").strip().lower()
+        if key not in C.LCD_MONITOR_ITEM_KEYS:
+            raise ValueError(f"未知监控项: {key}")
+        src = str(raw_val or "").strip().lower()
+        if not src:
+            continue
+        if src not in C.LCD_MONITOR_SOURCE_KEYS:
+            raise ValueError(f"未知采集源: {src}（可选: {', '.join(C.LCD_MONITOR_SOURCE_KEYS)}）")
+        out[key] = src
+    return out
+
+
+def _parse_lcd_device_map(value: Any, label: str) -> Dict[str, str]:
+    """解析监控项设备选择：{cpu/gpu/ram/fan: 设备ID}，空值表示默认（GPU1/内存平均值/默认风扇）。"""
+    if value is None or value == "":
+        return {}
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            raise ValueError(f"{label}格式无效") from None
+    if not isinstance(value, dict):
+        raise ValueError(f"{label}格式无效")
+    out: Dict[str, str] = {}
+    for raw_key, raw_val in value.items():
+        key = str(raw_key or "").strip().lower()
+        if key not in C.LCD_MONITOR_ITEM_KEYS:
+            raise ValueError(f"未知监控项: {key}")
+        dev = str(raw_val or "").strip()
+        if not dev:
+            continue
+        if len(dev) > 120:
+            raise ValueError(f"{label}设备 ID 过长: {key}")
+        out[key] = dev
+    return out
+
+
+def _parse_lcd_font_items(value: Any) -> Dict[str, Dict[str, Any]]:
+    """解析各行字体覆盖：{行键: {font_family/font_bold/font_italic/font_size}}，未设置沿用全局。"""
+    if value is None or value == "":
+        return {}
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            raise ValueError("行字体设置格式无效") from None
+    if not isinstance(value, dict):
+        raise ValueError("行字体设置格式无效")
+    allowed = set(C.LCD_FONT_LINE_KEYS)
+    out: Dict[str, Dict[str, Any]] = {}
+    for raw_key, raw_val in value.items():
+        key = str(raw_key or "").strip()
+        if key not in allowed:
+            raise ValueError(f"未知行字体键: {key}")
+        if not isinstance(raw_val, dict):
+            raise ValueError(f"行字体设置格式无效: {key}")
+        entry: Dict[str, Any] = {}
+        raw_fam = raw_val.get("font_family", raw_val.get("family", ""))
+        fam = _normalize_font_family(raw_fam)
+        if fam:
+            entry["font_family"] = fam
+        if "font_bold" in raw_val or "bold" in raw_val:
+            b = raw_val.get("font_bold", raw_val.get("bold"))
+            if isinstance(b, str):
+                b = b.strip().lower() in ("1", "true", "yes", "on", "粗体")
+            entry["font_bold"] = bool(b)
+        if "font_italic" in raw_val or "italic" in raw_val:
+            it = raw_val.get("font_italic", raw_val.get("italic"))
+            if isinstance(it, str):
+                it = it.strip().lower() in ("1", "true", "yes", "on", "斜体")
+            entry["font_italic"] = bool(it)
+        if "font_size" in raw_val or "size" in raw_val:
+            raw_sz = raw_val.get("font_size", raw_val.get("size"))
+            try:
+                sz = int(round(float(raw_sz)))
+            except (TypeError, ValueError):
+                raise ValueError(f"行字体大小无效: {key}") from None
+            if not C.LCD_FONT_LINE_SIZE_MIN <= sz <= C.LCD_FONT_LINE_SIZE_MAX:
+                raise ValueError(
+                    f"行字体大小必须为 {C.LCD_FONT_LINE_SIZE_MIN}..{C.LCD_FONT_LINE_SIZE_MAX}%: {sz}")
+            if sz != 100:
+                entry["font_size"] = sz
+        if entry:
+            out[key] = entry
+    return out
+
+
 def validate_lcd(
     content: str = "clock",
     text: str = "MXDex",
@@ -382,6 +494,15 @@ def validate_lcd(
     media_fit: str = "cover",
     media_items: Any = None,
     font_scale: int = 100,
+    font_family: str = "",
+    font_bold: bool = True,
+    font_italic: bool = False,
+    font_items: Any = None,
+    info_sources: Any = None,
+    monitor_sources: Any = None,
+    info_devices: Any = None,
+    monitor_devices: Any = None,
+    gauge_devices: Any = None,
     **_: Any,
 ) -> Dict[str, Any]:
     c = C.LCDContent(content)
@@ -422,6 +543,14 @@ def validate_lcd(
         raise ValueError(f"字体大小无效: {font_scale}") from None
     if not C.LCD_FONT_SCALE_MIN <= font_scale_int <= C.LCD_FONT_SCALE_MAX:
         raise ValueError(f"字体大小必须为 {C.LCD_FONT_SCALE_MIN}..{C.LCD_FONT_SCALE_MAX}%: {font_scale}")
+    font_family_out = _normalize_font_family(font_family)
+    font_bold_out = bool(font_bold)
+    font_italic_out = bool(font_italic)
+    font_items_out = _parse_lcd_font_items(font_items)
+    info_sources_out = _parse_lcd_source_map(info_sources, "系统信息采集源")
+    monitor_sources_out = _parse_lcd_source_map(monitor_sources, "系统监控采集源")
+    info_devices_out = _parse_lcd_device_map(info_devices, "系统信息设备来源")
+    monitor_devices_out = _parse_lcd_device_map(monitor_devices, "系统监控设备来源")
     if not C.LCD_GAUGE_MIN <= gauge <= C.LCD_GAUGE_MAX:
         raise ValueError(f"仪表值超出 {C.LCD_GAUGE_MIN}..{C.LCD_GAUGE_MAX}: {gauge}")
     gs = C.LCDGaugeSource(gauge_source)
@@ -478,6 +607,18 @@ def validate_lcd(
             gauge_fan_list.append(fid)
         while len(gauge_fan_list) < gauge_count_int:
             gauge_fan_list.append("")
+    if gauge_devices is None or gauge_devices == "":
+        gauge_dev_list = [""] * gauge_count_int
+    else:
+        raw_devs = _parse_lcd_list(gauge_devices, "仪表设备来源列表")
+        gauge_dev_list = []
+        for raw in raw_devs[:gauge_count_int]:
+            did = str(raw or "").strip()
+            if len(did) > 120:
+                raise ValueError("仪表设备来源 ID 过长")
+            gauge_dev_list.append(did)
+        while len(gauge_dev_list) < gauge_count_int:
+            gauge_dev_list.append("")
     media_path = str(media_path or "").strip()
     if len(media_path) > 1024:
         raise ValueError("素材路径过长")
@@ -506,9 +647,18 @@ def validate_lcd(
         "gauge_sources": sources,
         "gauge_values": gauge_vals,
         "gauge_fan_ids": gauge_fan_list,
+        "gauge_devices": gauge_dev_list,
         "media_fit": media_fit,
         "media_items": media_items_norm,
         "font_scale": font_scale_int,
+        "font_family": font_family_out,
+        "font_bold": font_bold_out,
+        "font_italic": font_italic_out,
+        "font_items": font_items_out,
+        "info_sources": info_sources_out,
+        "monitor_sources": monitor_sources_out,
+        "info_devices": info_devices_out,
+        "monitor_devices": monitor_devices_out,
         "brightness": int(brightness),
         "fps": int(fps),
         "rotation": int(rotation),

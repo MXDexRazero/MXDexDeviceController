@@ -7,7 +7,7 @@ import sys
 import time
 from typing import Any, Dict, List
 
-from .. import autostart, constants as C
+from .. import autostart, constants as C, elevation
 from ..core import DeviceManager
 from .formatting import table
 
@@ -307,6 +307,10 @@ def build_parser() -> argparse.ArgumentParser:
                     help="后台常驻托盘模式（等价于 background 子命令）")
     ap.add_argument("--panel", action="store_true", dest="panel_flag",
                     help="打开可视化面板（等价于 panel 子命令）")
+    ap.add_argument("--no-auto-elevate", action="store_true", dest="no_auto_elevate",
+                    help=argparse.SUPPRESS)
+    ap.add_argument("--elevate-wait-pid", type=int, default=None, dest="elevate_wait_pid",
+                    help=argparse.SUPPRESS)
     sub = ap.add_subparsers(dest="cmd")
 
     p = sub.add_parser("status", help="查看设备状态与遥测")
@@ -355,6 +359,24 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--text-align", choices=list(C.LCD_TEXT_ALIGNS), default=None)
     p.add_argument("--font-scale", type=int, default=None,
                    help=f"字体大小百分比 {C.LCD_FONT_SCALE_MIN}..{C.LCD_FONT_SCALE_MAX}")
+    p.add_argument("--font-family", default=None,
+                   help="「文本」字体：" + " / ".join(f for f in C.LCD_FONT_FAMILIES if f) + "（留空/默认=Consolas+微软雅黑）")
+    p.add_argument("--font-bold", action=argparse.BooleanOptionalAction, default=None,
+                   help="「文本」是否加粗（--font-bold / --no-font-bold）")
+    p.add_argument("--font-italic", action=argparse.BooleanOptionalAction, default=None,
+                   help="「文本」是否斜体（--font-italic / --no-font-italic）")
+    p.add_argument("--font-items", default=None,
+                   help="各行字体覆盖 JSON，如 '{\"clock_time\":{\"font_family\":\"Arial\",\"font_size\":150}}'")
+    p.add_argument("--info-sources", default=None,
+                   help="系统信息监控项采集源 JSON，如 '{\"cpu\":\"gpu_temp\",\"fan\":\"cpu_usage\"}'")
+    p.add_argument("--monitor-sources", default=None,
+                   help="系统监控监控项采集源 JSON，如 '{\"cpu\":\"gpu\",\"gpu\":\"cpu_temp\"}'")
+    p.add_argument("--info-devices", default=None,
+                   help="系统信息采集设备 JSON，如 '{\"gpu\":\"gpu:1\",\"ram\":\"mem:0\",\"fan\":\"fan.fc.nct6799d_c0\"}'")
+    p.add_argument("--monitor-devices", default=None,
+                   help="系统监控采集设备 JSON（GPU 选择 gpu:N、内存选择 mem:N、风扇填风扇控制器设备ID）")
+    p.add_argument("--gauge-devices", default=None,
+                   help="各仪表采集设备列表（逗号分隔，与 gauge_sources 对齐；留空为默认设备）")
     p.add_argument("--info-title", default=None)
     p.add_argument("--info-items", default=None,
                    help="系统信息显示项（逗号分隔：title,cpu,gpu,ram,fan,custom）")
@@ -436,9 +458,39 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
-def _run_panel_command(args, background: bool) -> int:
+def _report_elevation_failure(result: Dict[str, Any]) -> None:
+    """自动提权未成功时输出提示（原进程继续以普通权限运行）。"""
+    if not result.get("needed") or result.get("launched"):
+        return
+    if result.get("cancelled"):
+        print("已取消管理员授权，将以普通权限继续运行。")
+    elif result.get("error"):
+        print(f"自动获取管理员权限失败（{result['error']}），将以普通权限继续运行。")
+
+
+def _maybe_auto_elevate(raw_argv: List[str], background: bool,
+                        console: bool = False) -> int | None:
+    """按设置自动请求管理员权限；成功启动提权实例时返回 0 表示原进程退出。"""
+    result = elevation.maybe_elevate_on_startup(
+        raw_argv, background=background, console=console)
+    if result.get("launched"):
+        return 0
+    _report_elevation_failure(result)
+    return None
+
+
+def _run_panel_command(args, background: bool, raw_argv: List[str] | None = None) -> int:
     """面板/后台模式统一入口：单实例检查，已有实例则直接唤起并退出。"""
     from ..instance import SingleInstance, existing_instance_running, focus_existing_instance
+    raw_argv = list(raw_argv or [])
+    if existing_instance_running():
+        print("检测到 MXDexDeviceController 已在运行，正在打开已运行实例的面板...")
+        if not focus_existing_instance():
+            print("已运行实例尚未响应，请稍后重试；如需强制退出可执行 stop 命令。")
+        return 0
+    elevated_rc = _maybe_auto_elevate(raw_argv, background=background)
+    if elevated_rc is not None:
+        return elevated_rc
     guard = SingleInstance()
     if guard.already_running or existing_instance_running():
         print("检测到 MXDexDeviceController 已在运行，正在打开已运行实例的面板...")
@@ -450,10 +502,13 @@ def _run_panel_command(args, background: bool) -> int:
     return run_web_panel(DeviceManager(args.config), background=background, guard=guard)
 
 
-def _run_relaunch(args) -> int:
+def _run_relaunch(args, raw_argv: List[str] | None = None) -> int:
     """重启延迟入口：等待旧实例退出并释放单实例锁后，按相同模式重新启动。"""
     from ..instance import SingleInstance, existing_instance_running, wait_for_pid_exit
     wait_for_pid_exit(args.pid)
+    elevated_rc = _maybe_auto_elevate(list(raw_argv or []), background=bool(args.background))
+    if elevated_rc is not None:
+        return elevated_rc
     guard = SingleInstance()
     if guard.already_running or existing_instance_running():
         # 旧实例仍未退出：不启动第二个实例，避免双托盘/双服务
@@ -465,11 +520,21 @@ def _run_relaunch(args) -> int:
 
 
 def run(argv: List[str] | None = None) -> int:
+    raw_argv = list(argv) if argv is not None else list(sys.argv[1:])
     ap = build_parser()
     args = ap.parse_args(argv)
+    if getattr(args, "elevate_wait_pid", None):
+        try:
+            from ..instance import wait_for_pid_exit
+            wait_for_pid_exit(int(args.elevate_wait_pid))
+        except Exception:  # noqa: BLE001
+            pass
     if args.cmd is None:
         if args.bg_flag or args.panel_flag:
-            return _run_panel_command(args, background=args.bg_flag)
+            return _run_panel_command(args, background=args.bg_flag, raw_argv=raw_argv)
+        elevated_rc = _maybe_auto_elevate(raw_argv, background=False, console=True)
+        if elevated_rc is not None:
+            return elevated_rc
         from .console import run_console
         return run_console(DeviceManager(args.config))
 
@@ -486,7 +551,7 @@ def run(argv: List[str] | None = None) -> int:
         print(stop_background_process())
         return 0
     if args.cmd == "relaunch":
-        return _run_relaunch(args)
+        return _run_relaunch(args, raw_argv)
     if args.cmd == "stop-trcc":
         from .. import lcd_transport
         ok, remain = lcd_transport.kill_trcc_processes()
@@ -511,7 +576,7 @@ def run(argv: List[str] | None = None) -> int:
             print(autostart.status_text())
         return 0
     if args.cmd in ("panel", "background"):
-        return _run_panel_command(args, background=(args.cmd == "background"))
+        return _run_panel_command(args, background=(args.cmd == "background"), raw_argv=raw_argv)
     if args.cmd == "support":
         return _print_support(args.json, args.file)
     if args.cmd == "battery":
@@ -600,7 +665,16 @@ def run(argv: List[str] | None = None) -> int:
                              ("gauge_values", args.gauge_values),
                              ("gauge_fan_ids", args.gauge_fan_ids),
                              ("media_fit", args.media_fit),
-                             ("media_items", args.media_items)):
+                             ("media_items", args.media_items),
+                             ("font_family", args.font_family),
+                             ("font_bold", args.font_bold),
+                             ("font_italic", args.font_italic),
+                             ("font_items", args.font_items),
+                             ("info_sources", args.info_sources),
+                             ("monitor_sources", args.monitor_sources),
+                             ("info_devices", args.info_devices),
+                             ("monitor_devices", args.monitor_devices),
+                             ("gauge_devices", args.gauge_devices)):
                 if val is not None:
                     params[key] = val
             targets = [s.descriptor.id for s in mgr.list_devices(C.Category.LCD)] if args.target == "all" else [args.target]
@@ -617,6 +691,16 @@ def run(argv: List[str] | None = None) -> int:
                 p.setdefault("media_fit", cur.get("media_fit", "cover"))
                 p.setdefault("media_items", cur.get("media_items", list(C.LCD_MEDIA_DEFAULT_ITEMS)))
                 p.setdefault("font_scale", cur.get("font_scale", C.LCD_FONT_SCALE_DEFAULT))
+                p.setdefault("font_family", cur.get("font_family", ""))
+                p.setdefault("font_bold", cur.get("font_bold", True))
+                p.setdefault("font_italic", cur.get("font_italic", False))
+                p.setdefault("font_items", cur.get("font_items", {}))
+                p.setdefault("info_sources", cur.get("info_sources", {}))
+                p.setdefault("monitor_sources", cur.get("monitor_sources", {}))
+                p.setdefault("info_devices", cur.get("info_devices", {}))
+                p.setdefault("monitor_devices", cur.get("monitor_devices", {}))
+                if "gauge_devices" not in p and cur.get("gauge_devices"):
+                    p["gauge_devices"] = cur["gauge_devices"]
                 if "gauge_sources" not in p and cur.get("gauge_sources") and args.gauge_count is None \
                         and args.gauge_source == "manual" and args.gauge == 50:
                     p["gauge_sources"] = cur["gauge_sources"]

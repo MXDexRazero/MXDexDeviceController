@@ -498,6 +498,27 @@ def read_disk_temperature(max_age: float = 5.0, retry_age: float = 15.0) -> "flo
         return value
 
 
+def read_memory_modules(max_age: float = 5.0, retry_age: float = 15.0) -> list:
+    """返回每根 DDR5 内存的 SPD5118 温度列表 [{id,index,address,temp}, ...]。"""
+    read_memory_temperature(max_age=max_age, retry_age=retry_age)
+    with _MEM_TEMP_LOCK:
+        raw = list(_MEM_TEMP_CACHE.get("modules") or [])
+    out = []
+    for i, item in enumerate(raw):
+        try:
+            temp = float(item.get("temp")) if item.get("temp") is not None else None
+        except (TypeError, ValueError):
+            temp = None
+        addr = item.get("address")
+        out.append({
+            "id": f"mem:{i}",
+            "index": i + 1,
+            "address": (f"0x{int(addr):02X}" if addr is not None else ""),
+            "temp": temp,
+        })
+    return out
+
+
 def _nvidia_smi_exe() -> str:
     try:
         from . import preferences
@@ -517,9 +538,9 @@ def read_gpu_stats(max_age: float = 1.0) -> dict:
             return dict(_GPU_TEMP_CACHE["stats"])
     stats: dict = {}
     queries = (
-        "temperature.gpu,utilization.gpu,memory.used,memory.total,fan.speed,"
+        "name,temperature.gpu,utilization.gpu,memory.used,memory.total,fan.speed,"
         "clocks.current.graphics,clocks.current.memory",
-        "temperature.gpu,utilization.gpu,memory.used,memory.total,fan.speed",
+        "name,temperature.gpu,utilization.gpu,memory.used,memory.total,fan.speed",
     )
     smi = _nvidia_smi_exe()
     out = None
@@ -536,34 +557,59 @@ def read_gpu_stats(max_age: float = 1.0) -> dict:
             out = None
     if out is not None and out.returncode == 0:
         lines = [line.strip() for line in out.stdout.splitlines() if line.strip()]
-        if lines:
-            parts = [p.strip() for p in lines[0].split(",")]
+        gpu_devices = []
+        for gpu_idx, line in enumerate(lines):
+            parts = [p.strip() for p in line.split(",")]
 
-            def _num(idx: int):
-                if idx >= len(parts) or parts[idx].upper() in ("N/A", "[N/A]", ""):
+            def _num(offset: int):
+                if offset >= len(parts) or parts[offset].upper() in ("N/A", "[N/A]", ""):
                     return None
                 try:
-                    return float(parts[idx])
+                    return float(parts[offset])
                 except ValueError:
                     return None
 
-            temp, util, used, total, fan = (_num(0), _num(1), _num(2), _num(3), _num(4))
-            clock, mem_clock = _num(5), _num(6)
+            name = parts[0] if parts and parts[0].upper() not in ("N/A", "[N/A]") else ""
+            temp, util, used, total, fan = (_num(1), _num(2), _num(3), _num(4), _num(5))
+            clock, mem_clock = _num(6), _num(7)
+            dev: dict = {"id": f"gpu:{gpu_idx}", "index": gpu_idx,
+                         "name": name or f"GPU {gpu_idx + 1}"}
             if temp is not None:
-                stats["gpu_temp"] = temp
+                dev["temp"] = temp
             if util is not None:
-                stats["gpu_usage"] = util
-                stats["gpu_percent"] = util
+                dev["usage"] = util
+                dev["percent"] = util
             if used is not None:
-                stats["gpu_mem_used"] = used
+                dev["mem_used"] = used
             if total is not None:
-                stats["gpu_mem_total"] = total
+                dev["mem_total"] = total
+            if used is not None and total:
+                dev["mem_percent"] = round(used * 100.0 / max(1.0, total), 1)
             if fan is not None:
-                stats["gpu_fan"] = fan
+                dev["fan"] = fan
             if clock is not None:
-                stats["gpu_clock"] = int(round(clock))
+                dev["clock"] = int(round(clock))
             if mem_clock is not None:
-                stats["gpu_mem_clock"] = int(round(mem_clock))
+                dev["mem_clock"] = int(round(mem_clock))
+            gpu_devices.append(dev)
+        if gpu_devices:
+            stats["gpu_devices"] = gpu_devices
+            first = gpu_devices[0]
+            if "temp" in first:
+                stats["gpu_temp"] = first["temp"]
+            if "usage" in first:
+                stats["gpu_usage"] = first["usage"]
+                stats["gpu_percent"] = first["usage"]
+            if "mem_used" in first:
+                stats["gpu_mem_used"] = first["mem_used"]
+            if "mem_total" in first:
+                stats["gpu_mem_total"] = first["mem_total"]
+            if "fan" in first:
+                stats["gpu_fan"] = first["fan"]
+            if "clock" in first:
+                stats["gpu_clock"] = first["clock"]
+            if "mem_clock" in first:
+                stats["gpu_mem_clock"] = first["mem_clock"]
     with _GPU_LOCK:
         _GPU_TEMP_CACHE["at"] = now
         _GPU_TEMP_CACHE["stats"] = dict(stats)
@@ -595,6 +641,9 @@ def live_stats(max_age: float = 1.0) -> dict:
         mem_temp = read_memory_temperature()
         if mem_temp is not None:
             data["mem_temp"] = round(float(mem_temp), 1)
+        mem_modules = read_memory_modules()
+        if mem_modules:
+            data["mem_modules"] = mem_modules
         data.update(read_gpu_stats())
         data.update(read_network_speed())
         data.update(read_disk_perf())

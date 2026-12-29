@@ -440,13 +440,13 @@ class TestTaskbarWebBridge(unittest.TestCase):
 
         res = self.server.dispatch({"action": "taskbar_right_click", "enable": False})
         self.assertFalse(res["enabled"])
-        self.assertIn("已关闭", res["message"])
+        self.assertIn("右键菜单已开启", res["message"])
         self.assertEqual(self.sync_calls[-1], "options")
         self.assertFalse(self.server.state_payload()["taskbar_monitor"]["right_click_passthrough"])
         self.assertFalse(preferences.taskbar_monitor()["right_click_passthrough"])
         res = self.server.dispatch({"action": "taskbar_right_click", "enable": True})
         self.assertTrue(res["enabled"])
-        self.assertIn("已开启", res["message"])
+        self.assertIn("右键菜单已关闭", res["message"])
         self.assertTrue(self.server.state_payload()["taskbar_monitor"]["right_click_passthrough"])
 
         res = self.server.dispatch({"action": "taskbar_monitor", "enable": False})

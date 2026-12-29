@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from .. import about, audio_capture, autostart, battery, constants as C, dependencies, dependency_setup, gpu_oc, hardware, lcd_render, lcd_transport, preferences, rgb_takeover
+from .. import about, audio_capture, autostart, battery, constants as C, dependencies, dependency_setup, elevation, gpu_oc, hardware, lcd_render, lcd_transport, preferences, rgb_takeover
 from ..core import DeviceManager
 from .taskbar_monitor import compute_icon_state, format_taskbar_text
 
@@ -338,6 +338,9 @@ class WebBridgeServer:
                 "fan_strategies": [s.value for s in C.FanStrategy],
                 "lcd_contents": [c.value for c in C.LCDContent],
                 "lcd_gauge_sources": [g.value for g in C.LCDGaugeSource],
+                "lcd_monitor_sources": list(C.LCD_MONITOR_SOURCE_KEYS),
+                "lcd_monitor_item_keys": list(C.LCD_MONITOR_ITEM_KEYS),
+                "lcd_source_device_kinds": dict(C.LCD_SOURCE_DEVICE_KINDS),
                 "lcd_text_aligns": list(C.LCD_TEXT_ALIGNS),
                 "lcd_info_items": list(C.LCD_INFO_ITEMS),
                 "lcd_clock_items": list(C.LCD_CLOCK_ITEMS),
@@ -347,6 +350,8 @@ class WebBridgeServer:
                 "lcd_gauge_max_count": C.LCD_GAUGE_MAX_COUNT,
                 "lcd_text_template_max": C.LCD_TEXT_TEMPLATE_MAX_LEN,
                 "lcd_font_scale": [C.LCD_FONT_SCALE_MIN, C.LCD_FONT_SCALE_MAX],
+                "lcd_font_families": list(C.LCD_FONT_FAMILIES),
+                "lcd_font_line_size": [C.LCD_FONT_LINE_SIZE_MIN, C.LCD_FONT_LINE_SIZE_MAX],
                 "resolutions": C.LCD_RESOLUTIONS,
                 "brightness": [C.RGB_BRIGHTNESS_MIN, C.RGB_BRIGHTNESS_MAX],
                 "speed": [C.RGB_SPEED_MIN, C.RGB_SPEED_MAX],
@@ -392,6 +397,10 @@ class WebBridgeServer:
                 ],
             },
             "virtual_devices": {"enabled": virtual_on},
+            "auto_admin": {
+                "enabled": preferences.auto_admin_enabled(),
+                "elevated": elevation.is_elevated(),
+            },
             "dependencies": {"paths": preferences.dependency_paths()},
             "dependency_setup": dependency_setup.get_manager().snapshot(),
             "nav_order": preferences.nav_order(),
@@ -640,6 +649,13 @@ class WebBridgeServer:
             info = lcd_transport.ensure_scsi_helper(allow_launch=True)
             return {"granted": True, "port": int(info.get("port", 0)),
                     "message": "管理员授权成功：寒冰堡垒 2.4 寸屏直连助手已启动，正在重新下发屏幕设置"}
+        if action == "lcd_pick_font":
+            from .. import lcd_fonts
+            res = lcd_fonts.choose_font_dialog(str(data.get("font") or ""))
+            if res.get("cancelled"):
+                return {"cancelled": True, "message": "已取消字体选择"}
+            fam = res.get("font_family") or ""
+            return {"font_family": fam, "message": f"已选择系统字体：{fam}"}
         if action == "rgb_takeover":
             snap = None
             snap_fn = getattr(self.app, "rgb_takeover_snapshot", None)
@@ -765,6 +781,15 @@ class WebBridgeServer:
                 "message": ("已开启虚拟设备（设备管理、控制列表与虚拟设备页将显示仿真设备）" if enabled
                             else "已关闭虚拟设备（设备管理、控制列表与虚拟设备页不再显示仿真设备）"),
             }
+        if action == "auto_admin":
+            enabled = preferences.set_auto_admin(bool(data.get("enable")))
+            elevated = elevation.is_elevated()
+            if enabled:
+                message = ("已开启自动获取管理员权限（当前已以管理员身份运行）" if elevated else
+                           "已开启自动获取管理员权限（下次启动将自动请求管理员权限并连接设备）")
+            else:
+                message = "已关闭自动获取管理员权限（下次启动将以普通权限运行）"
+            return {"enabled": enabled, "elevated": elevated, "message": message}
         if action == "nav_order":
             order = preferences.set_nav_order(data.get("order"))
             return {"order": order, "message": "左侧功能页排序已保存"}
@@ -879,8 +904,8 @@ class WebBridgeServer:
                 sync_opt()
             return {
                 "enabled": enabled,
-                "message": ("任务栏监控右键透传已开启：右键监控条将直接弹出任务栏菜单" if enabled
-                            else "任务栏监控右键透传已关闭：右键监控条将显示监控菜单"),
+                "message": ("任务栏监控右键菜单已关闭：右键监控条将直接交给任务栏（不弹出监控菜单）" if enabled
+                            else "任务栏监控右键菜单已开启：右键监控条可打开监控菜单（打开控制面板 / 隐藏任务栏监控 / 退出程序）"),
             }
         if action == "check_dependencies":
             result = dependencies.check_all()

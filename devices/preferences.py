@@ -332,6 +332,7 @@ DEFAULTS: Dict[str, Any] = {
     "music": dict(MUSIC_DEFAULTS),
     "dependency_paths": {key: "" for key in DEPENDENCY_PATH_KEYS},
     "dependency_setup": {"first_run_done": False},
+    "auto_admin": False,
 }
 
 NAV_ORDER_LIMIT = 64
@@ -366,6 +367,7 @@ def load() -> Dict[str, Any]:
         "music": dict(MUSIC_DEFAULTS),
         "dependency_paths": {key: "" for key in DEPENDENCY_PATH_KEYS},
         "dependency_setup": {"first_run_done": False},
+        "auto_admin": bool(DEFAULTS["auto_admin"]),
     }
     try:
         raw = json.loads(PREFERENCES_FILE.read_text(encoding="utf-8"))
@@ -409,6 +411,8 @@ def load() -> Dict[str, Any]:
         setup = raw.get("dependency_setup")
         if isinstance(setup, dict):
             data["dependency_setup"]["first_run_done"] = bool(setup.get("first_run_done", False))
+        if "auto_admin" in raw:
+            data["auto_admin"] = bool(raw["auto_admin"])
     return data
 
 
@@ -440,6 +444,7 @@ def save(data: Dict[str, Any]) -> None:
         "dependency_setup": {
             "first_run_done": bool((data.get("dependency_setup") or {}).get("first_run_done", False))
         },
+        "auto_admin": bool(data.get("auto_admin", DEFAULTS["auto_admin"])),
     }
     PREFERENCES_FILE.write_text(
         json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -619,7 +624,7 @@ def set_taskbar_icon_metric(metric: Any) -> str:
 
 
 def set_taskbar_right_click_passthrough(enabled: bool) -> bool:
-    """设置右键点击任务栏监控区域时是否透传给任务栏（不拦截右键）。"""
+    """设置「关闭右键菜单」：True=不弹出本程序监控菜单（右键交给任务栏），False=可打开监控菜单。"""
     data = load()
     tb = _parse_taskbar(data.get("taskbar_monitor"))
     tb["right_click_passthrough"] = bool(enabled)
@@ -691,3 +696,15 @@ def set_dependency_setup_done(done: bool = True) -> bool:
     data["dependency_setup"] = setup
     save(data)
     return setup["first_run_done"]
+
+
+def auto_admin_enabled() -> bool:
+    """是否在每次启动时自动获取管理员权限（UAC）。"""
+    return bool(load().get("auto_admin", DEFAULTS["auto_admin"]))
+
+
+def set_auto_admin(enabled: bool) -> bool:
+    data = load()
+    data["auto_admin"] = bool(enabled)
+    save(data)
+    return data["auto_admin"]

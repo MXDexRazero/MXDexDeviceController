@@ -1011,6 +1011,7 @@ class TaskbarMonitor:
         self._painted_icon_key: Optional[Tuple[str, int, int]] = None
         self._running = False
         self._hwnd = None
+        self._hwnd_input = None
         self._parent_hwnd = None
         self._class_name = f"MXDexTaskbarMonitor_{id(self):x}"
         self._wndproc = WNDPROC(self._wnd_proc) if IS_WIN else None
@@ -1031,7 +1032,7 @@ class TaskbarMonitor:
         self._last_dock = 0.0
         self._last_bg = 0.0
         self._last_free_ranges: List[Tuple[int, int]] = []
-        self._click_through_hwnd = None
+        self._click_through_hwnds: List[Any] = []
         self._click_through_until = 0.0
         self._uia_stop = threading.Event()
         self._uia_thread: Optional[threading.Thread] = None
@@ -1118,14 +1119,16 @@ class TaskbarMonitor:
         if thread is not None and thread.is_alive():
             thread.join(timeout=1.5)
         hwnd, self._hwnd = self._hwnd, None
-        if hwnd:
-            try:
-                _user32.ShowWindow(hwnd, SW_HIDE)
-                if _user32.GetParent(hwnd):
-                    _user32.SetParent(hwnd, None)
-                _user32.DestroyWindow(hwnd)
-            except Exception:  # noqa: BLE001
-                pass
+        hwnd_input, self._hwnd_input = self._hwnd_input, None
+        for win in (hwnd_input, hwnd):
+            if win:
+                try:
+                    _user32.ShowWindow(win, SW_HIDE)
+                    if _user32.GetParent(win):
+                        _user32.SetParent(win, None)
+                    _user32.DestroyWindow(win)
+                except Exception:  # noqa: BLE001
+                    pass
         self._parent_hwnd = None
         if self._class_name:
             try:
@@ -1271,14 +1274,14 @@ class TaskbarMonitor:
 
     def _restore_click_through(self) -> None:
         with self._lock:
-            hwnd = self._click_through_hwnd
-            self._click_through_hwnd = None
+            hwnds = list(self._click_through_hwnds)
+            self._click_through_hwnds = []
             self._click_through_until = 0.0
-        if hwnd:
+        for hwnd in hwnds:
             self._set_click_through(hwnd, False)
 
     def _forward_right_click_to_taskbar(self, hwnd) -> None:
-        """右键透传：不弹出监控菜单，把右键按下/抬起消息转发给任务栏自身。"""
+        """关闭右键菜单（透传）：不弹出监控菜单，把右键消息转发给任务栏自身。"""
         try:
             taskbar = _user32.GetParent(hwnd) or _user32.FindWindowW("Shell_TrayWnd", None)
             if not taskbar:
@@ -1288,10 +1291,15 @@ class TaskbarMonitor:
                 return
             _user32.ScreenToClient(taskbar, ctypes.byref(pt))
             lparam = (((int(pt.y) & 0xFFFF) << 16) | (int(pt.x) & 0xFFFF))
-            # 短暂让监控条鼠标穿透：任务栏处理右键时会做命中检测，需命中任务栏自身
-            self._set_click_through(hwnd, True)
+            # 短暂让监控条（视觉窗口 + 输入盾）鼠标穿透，确保任务栏命中检测命中自身
+            targets: List[Any] = []
+            for win in (hwnd, self._hwnd_input, self._hwnd):
+                if win and win not in targets:
+                    targets.append(win)
+            for win in targets:
+                self._set_click_through(win, True)
             with self._lock:
-                self._click_through_hwnd = hwnd
+                self._click_through_hwnds = targets
                 self._click_through_until = time.monotonic() + _PASSTHROUGH_RESTORE_DELAY
             _user32.PostMessageW(taskbar, WM_MOUSEMOVE, 0, lparam)
             _user32.PostMessageW(taskbar, WM_RBUTTONDOWN, MK_RBUTTON, lparam)
@@ -1355,18 +1363,32 @@ class TaskbarMonitor:
                 pass
             return False
         self._hwnd = hwnd
+        # 输入盾：透明背景（色键）会让背景像素鼠标穿透，另建一个几乎不可见（alpha=1）
+        # 的分层兄弟窗口覆盖整条监控区域，用于接收整个矩形的左键/右键输入
+        shield = _user32.CreateWindowExW(
+            ex_style, self._class_name, "MXDex 任务栏监控输入", WS_POPUP,
+            0, 0, 0, 0, None, None, hinst, None)
+        self._hwnd_input = shield or None
+        if not shield:
+            self._log_error("CreateWindowExW(shield)",
+                            OSError(ctypes.get_last_error(), "CreateWindowExW failed"))
         self._parent_hwnd = None
         self._font_sig = None
         self._bg_color = self._theme_background()
         self._update_text_color(self._bg_color)
         # 底色使用色键透明：背景像素填 _bg_color 并被色键隐藏，仅文字/图标可见
         self._apply_layered_key(hwnd)
+        if self._hwnd_input:
+            try:
+                _user32.SetLayeredWindowAttributes(self._hwnd_input, 0, 1, LWA_ALPHA)
+            except Exception as exc:  # noqa: BLE001
+                self._log_error("shield-alpha", exc)
         return True
 
     def _apply_layered_key(self, hwnd=None) -> None:
         """将 _bg_color 设为色键，使绘制背景透明、与任务栏融为一体。"""
         hwnd = hwnd or self._hwnd
-        if not hwnd or not IS_WIN:
+        if not hwnd or not IS_WIN or hwnd == self._hwnd_input:
             return
         try:
             if _user32.IsWindow(hwnd):
@@ -1378,16 +1400,30 @@ class TaskbarMonitor:
         hwnd = self._hwnd
         if not hwnd or not taskbar or not _user32.IsWindow(hwnd):
             return False
-        if self._parent_hwnd == taskbar and _user32.GetParent(hwnd) == taskbar:
+        inp = self._hwnd_input
+        inp_valid = bool(inp and _user32.IsWindow(inp))
+        if (self._parent_hwnd == taskbar and _user32.GetParent(hwnd) == taskbar
+                and (not inp_valid or _user32.GetParent(inp) == taskbar)):
             return True
-        style = int(_user32.GetWindowLongW(hwnd, GWL_STYLE)) & 0xFFFFFFFF
-        style = (style & ~WS_POPUP) | WS_CHILD | WS_CLIPSIBLINGS
-        _user32.SetWindowLongW(hwnd, GWL_STYLE, style)
-        ex_style = int(_user32.GetWindowLongW(hwnd, GWL_EXSTYLE)) & 0xFFFFFFFF
-        ex_style = (ex_style & ~WS_EX_TOPMOST) | WS_EX_NOACTIVATE | WS_EX_LAYERED
-        _user32.SetWindowLongW(hwnd, GWL_EXSTYLE, ex_style)
-        _user32.SetParent(hwnd, taskbar)
-        self._apply_layered_key(hwnd)
+        for win, is_input in ((hwnd, False), (inp, True)):
+            if not win or not _user32.IsWindow(win):
+                if not is_input:
+                    return False
+                continue
+            style = int(_user32.GetWindowLongW(win, GWL_STYLE)) & 0xFFFFFFFF
+            style = (style & ~WS_POPUP) | WS_CHILD | WS_CLIPSIBLINGS
+            _user32.SetWindowLongW(win, GWL_STYLE, style)
+            ex_style = int(_user32.GetWindowLongW(win, GWL_EXSTYLE)) & 0xFFFFFFFF
+            ex_style = (ex_style & ~WS_EX_TOPMOST) | WS_EX_NOACTIVATE | WS_EX_LAYERED
+            _user32.SetWindowLongW(win, GWL_EXSTYLE, ex_style)
+            _user32.SetParent(win, taskbar)
+            if is_input:
+                try:
+                    _user32.SetLayeredWindowAttributes(win, 0, 1, LWA_ALPHA)
+                except Exception as exc:  # noqa: BLE001
+                    self._log_error("shield-alpha", exc)
+            else:
+                self._apply_layered_key(win)
         self._parent_hwnd = taskbar
         self._rect = None
         self._visible = False
@@ -1564,6 +1600,16 @@ class TaskbarMonitor:
         hdc = _user32.BeginPaint(hwnd, ctypes.byref(ps))
         if not hdc:
             return
+        if hwnd == self._hwnd_input:
+            try:
+                rc = W.RECT()
+                _user32.GetClientRect(hwnd, ctypes.byref(rc))
+                brush = _gdi32.CreateSolidBrush(self._bg_color)
+                _user32.FillRect(hdc, ctypes.byref(rc), brush)
+                _gdi32.DeleteObject(brush)
+            finally:
+                _user32.EndPaint(hwnd, ctypes.byref(ps))
+            return
         try:
             rc = W.RECT()
             _user32.GetClientRect(hwnd, ctypes.byref(rc))
@@ -1632,7 +1678,7 @@ class TaskbarMonitor:
     def _foreground_fullscreen(self, monitor_rect) -> bool:
         try:
             fg = _user32.GetForegroundWindow()
-            if not fg or fg == self._hwnd:
+            if not fg or fg in (self._hwnd, self._hwnd_input):
                 return False
             name = _class_name(fg)
             if name in ("Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd",
@@ -1846,8 +1892,13 @@ class TaskbarMonitor:
 
     def _hide_window(self, state: str, reason: str, available: int = 0, required: int = 0,
                      dropped: Optional[List[Dict[str, str]]] = None) -> None:
-        if self._visible and self._hwnd:
-            _user32.ShowWindow(self._hwnd, SW_HIDE)
+        if self._visible:
+            for win in (self._hwnd, self._hwnd_input):
+                if win:
+                    try:
+                        _user32.ShowWindow(win, SW_HIDE)
+                    except Exception:  # noqa: BLE001
+                        pass
         self._visible = False
         self._rect = None
         with self._lock:
@@ -1861,6 +1912,7 @@ class TaskbarMonitor:
         if not _user32.IsWindow(hwnd):
             # 任务栏（Explorer）重建后旧子窗口可能被销毁：重新创建并等待停靠
             self._hwnd = None
+            self._hwnd_input = None
             self._parent_hwnd = None
             if not self._create_window():
                 return
@@ -1961,6 +2013,14 @@ class TaskbarMonitor:
         if new_rect != self._rect or not self._visible:
             self._rect = new_rect
             self._visible = True
+            inp = self._hwnd_input
+            if inp and _user32.IsWindow(inp):
+                # 输入盾先置顶，再让视觉窗口置顶，形成「视觉在上、输入盾在下」的顺序
+                _user32.SetWindowPos(
+                    inp, HWND_TOP, x, 0, width, height,
+                    SWP_NOACTIVATE | SWP_SHOWWINDOW)
+                _user32.InvalidateRect(inp, None, True)
+                _user32.UpdateWindow(inp)
             _user32.SetWindowPos(
                 hwnd, HWND_TOP, x, 0, width, height,
                 SWP_NOACTIVATE | SWP_SHOWWINDOW)
@@ -1969,6 +2029,9 @@ class TaskbarMonitor:
         elif force or bg_changed or text_changed or icon_changed:
             _user32.InvalidateRect(hwnd, None, True)
             _user32.UpdateWindow(hwnd)
+            if bg_changed and self._hwnd_input and _user32.IsWindow(self._hwnd_input):
+                _user32.InvalidateRect(self._hwnd_input, None, True)
+                _user32.UpdateWindow(self._hwnd_input)
 
     def _ensure_icon_entry(self, state: Dict[str, Any], icon_size: int) -> bool:
         """确保当前图标 DIB 已生成；返回图标是否发生变化。"""
@@ -1984,7 +2047,7 @@ class TaskbarMonitor:
     def tick(self) -> None:
         """由主线程消息泵定期调用：检查新遥测/配置并更新停靠与绘制。"""
         now = time.monotonic()
-        if self._click_through_hwnd and now >= self._click_through_until:
+        if self._click_through_hwnds and now >= self._click_through_until:
             self._restore_click_through()
         if not self._running or not self._hwnd:
             return

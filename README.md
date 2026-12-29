@@ -3,7 +3,7 @@
 整机 RGB 灯光、逐控制器风扇、整机水冷显示屏、NVIDIA GPU 超频调校统一控制台程序。
 
 - 项目简称：**MDC**
-- 当前版本：`v0.16.5`
+- 当前版本：`v0.18.4`
 - 运行平台：Windows 10 / 11 x64
 - 运行环境：Python 3.9+（核心零第三方 Python 依赖）
 - 开源许可：GPL-2.0-or-later，详见[13. 许可证](#13-许可证)
@@ -182,7 +182,7 @@ python MXDexDeviceController.py battery --json
   - 硬盘占用：`% Idle Time` 换算活动时间
 - **字体**：字体族 / 字号 8–24 / 粗体 / 斜体，GDI 实时生效。
 - **图标指标**（CPU 温度默认、CPU 占用、GPU 温度、GPU 占用、内存温度、内存占用、硬盘温度、硬盘占用）：图标与项目图标同风格（圆角方形渐变 + 白色字母），CPU 类显示 C、GPU 类 G、内存类 M、硬盘类 S；数值 ≤50 为项目图标蓝色、51–75 橙色、>75 红色。
-- **右键行为**：右键透传开关默认开启——右键监控条不拦截，短暂鼠标穿透并向任务栏转发右键消息以弹出任务栏自身菜单；关闭后右键监控条弹出监控菜单「打开控制面板 / 隐藏任务栏监控 / 退出程序」。
+- **右键菜单**：「关闭右键菜单」开关默认开启——开启时右键点击监控条不会弹出本程序的监控菜单，而是短暂鼠标穿透并向任务栏转发右键消息以弹出任务栏自身菜单；关闭该开关后，右键监控条可正常打开本程序的监控菜单「打开控制面板 / 隐藏任务栏监控 / 退出程序」。
 - **交互与自适应布局**：左键单击打开控制面板；全屏应用、任务栏自动隐藏或显示器变化时自动收起并在恢复后重新停靠；任务栏图标过多挤压空闲区间时，按显示顺序自动减少显示项（如仅保留处理器/显卡），仍放不下（连首个显示项都放不下）则自动隐藏，并在任务栏监控页顶部以黄色横幅提示可用宽度、所需宽度与被省略的显示项。
 - **数据来源与刷新**：每 1 秒刷新一次——CPU 当前频率由 PDH `% Processor Performance` × 标称频率计算（退化到 `CallNtPowerInformation`）、CPU 温度融合管理器遥测，GPU 频率/温度/占用率由 `nvidia-smi` 读取，内存已用容量/占用率来自 `GlobalMemoryStatusEx`、内存温度通过 AMD FCH SMBus 只读扫描 DDR5 SPD5118（MR31，多根取平均，无 SMBus/inpoutx64 或非 DDR5 时显示 `--°C`）。
 
@@ -208,7 +208,7 @@ python MXDexDeviceController.py battery --json
 
 ### 4.7 关于页
 
-左侧导航底部「关于」页显示项目名称与当前版本号（取自 [devices/constants.py](devices/constants.py) 的 `APP_VERSION`，当前 `v0.16.5`）、全部使用与借鉴的代码项目及致谢，并直接读取根目录 [CHANGELOG.md](CHANGELOG.md) 展示完整更新日志（版本号递增规则记录在 `CHANGELOG.md` 与「[11. 版本号与更新日志](#11-版本号与更新日志)」，不在关于页内显示）；数据由 [devices/about.py](devices/about.py) 通过本地接口 `/api/about` 提供，左侧栏底部同步显示当前版本号。规划文档见 [PLAN.md](PLAN.md)。
+左侧导航底部「关于」页显示项目名称与当前版本号（取自 [devices/constants.py](devices/constants.py) 的 `APP_VERSION`，当前 `v0.18.4`）、全部使用与借鉴的代码项目及致谢，并直接读取根目录 [CHANGELOG.md](CHANGELOG.md) 展示完整更新日志（版本号递增规则记录在 `CHANGELOG.md` 与「[11. 版本号与更新日志](#11-版本号与更新日志)」，不在关于页内显示）；数据由 [devices/about.py](devices/about.py) 通过本地接口 `/api/about` 提供，左侧栏底部同步显示当前版本号。规划文档见 [PLAN.md](PLAN.md)。
 
 ## 5. 硬件控制指南
 
@@ -317,13 +317,20 @@ python MXDexDeviceController.py stop-trcc   # 结束正在占用屏幕的 TRCC �
 | `content` | `off` / `clock` / `system_info` / `system_monitor` / `text` / `rainbow` / `gauge` / `image` / `gif` / `video` | `system_monitor` 显示 CPU/GPU/RAM 占用与温度；`image/gif/video` 播放素材文件（居中裁剪铺满屏幕） |
 | `resolution` | `bulk_960x540`=960×540 / `warframe_320`=320×320 / `dv_320x240`=320×240 / `dv_854x480`=854×480 / `square_480`=480×480 / `custom`=320×240 | 每台设备默认使用其原生分辨率；直连时以硬件握手结果为准并自动校正 |
 | `media_path` | 本机文件路径 | 图片( PNG/JPG/BMP/WebP )、GIF、视频(MP4/WebM/MKV/MOV/AVI) 素材；面板内可直接上传到 `runtime/lcd_media/` |
-| `gauge_source` | `manual` / `cpu_temp` / `gpu_temp` / `cpu_usage` / `gpu_usage` / `ram_usage` / `fan_rpm` | 仪表数据源；`manual` 使用 `gauge` 固定数值，其余实时绑定遥测；`fan_rpm` 可配合 `gauge_fan_ids` 指定具体风扇控制器（留空为默认风扇转速） |
+| `gauge_source` | `manual` / `cpu_temp` / `gpu_temp` / `cpu_usage` / `gpu_usage` / `ram_usage` / `fan_rpm` | 仪表数据源；`manual` 使用 `gauge` 固定数值，其余实时绑定遥测；`fan_rpm` 可配合 `gauge_fan_ids` 指定具体风扇控制器（留空为默认风扇转速）；`gauge_sources` 列表顺序即多仪表的显示顺序，面板「各仪表显示项」可用 ↑/↓ 自定义排序 |
+| `info_sources` | `{cpu/gpu/ram/fan: 采集源}` | 接口/CLI 兼容字段：系统信息各监控项自定义采集源；面板不再提供通用采集源下拉框，各监控项保持固定含义（CPU / GPU / 内存 / 风扇），仅通过 `info_devices` / `monitor_devices` / `gauge_devices` 选择多设备来源 |
+| `monitor_sources` | `{cpu/gpu/ram/fan: 采集源}` | 接口/CLI 兼容字段：系统监控各监控项自定义采集源，取值同 `info_sources`；`monitor_items` 中监控项（`cpu`/`gpu`/`ram`/`fan`）的排列顺序即行顺序，`fan` 排在最后时显示为风扇底栏，移动到其他位置时作为普通行显示；面板「监控项设备/排序」仅在多设备时显示设备下拉框并用 ↑/↓ 排序 |
+| `info_devices` / `monitor_devices` | `{cpu/gpu/ram/fan: 设备ID}` | 多设备采集源选择（与风扇源选择方式一致）：GPU 项填 `gpu:0`、`gpu:1`…（多显卡时选择第 N 张卡，标签自动显示 `GPU 2` 等）；内存项填 `mem:0`、`mem:1`… 选择单根内存（留空 = 所有内存平均值），系统信息/系统监控的内存行会附加所选内存（或平均值）温度（如 `15.6/31.1G · 37°C`，选中单根时标签为 `RAM 2`）；风扇项填风扇控制器设备 ID 选择对应风扇（留空 = 默认风扇）。遥测 `gpu_devices` / `mem_modules` 由 `nvidia-smi` 全卡解析与 DDR5 SPD5118 扫描提供；面板中对应项会自动出现设备下拉框 |
+| `gauge_devices` | 设备ID 列表（逗号分隔，与 `gauge_sources` 对齐） | 各仪表的多设备采集来源（GPU `gpu:N` / 内存 `mem:N` / 风扇控制器 ID）；原有 `gauge_fan_ids` 继续兼容作为风扇来源回退 |
 | `brightness` | `0..100%` | 像素亮度缩放 |
 | `font_scale` | `50..200%`（默认 100%） | 全部文字内容（时钟/系统信息/系统监控/文本/仪表/素材叠加文本）的字体大小缩放 |
+| `font_family` | `""`（默认 Consolas+微软雅黑）/ `Consolas` / `Microsoft YaHei` / `DengXian` / `SimHei` / `SimSun` / `KaiTi` / `Segoe UI` / `Arial` / `Verdana` / `Times New Roman` 或任意已安装的 Windows 系统字体名称 | 所有含文字内容的字体（时钟 / 系统信息 / 系统监控 / 文本 / 仪表，以及开启「叠加文本」后的图片/GIF/视频）；面板「文字字体」及「各行字体」旁均有「选择系统字体… / …」按钮，点击弹出 Windows 自带字体选择对话框（`ChooseFontW`，按名称解析注册表字体文件，支持 TTC 多字形与本地化字体名）；中文字符在所选 Latin 字体无中文字形时自动回退微软雅黑 |
+| `font_bold` / `font_italic` | `true`/`false` | 文字是否加粗（默认 `true`，仅作用于原本加粗的文本，取消勾选后全部文字不加粗）/ 斜体（默认 `false`）；CLI 用 `--font-bold/--no-font-bold`、`--font-italic/--no-font-italic` |
+| `font_items` | `{行键: {font_family?, font_bold?, font_italic?, font_size?}}`，`font_size` 为 `50..200%`（默认 100） | 逐行单独设置字体与字号；行键：`clock_time/clock_date/clock_weekday/clock_custom`、`info_title/info_cpu/info_gpu/info_ram/info_fan/info_custom`、`mon_title/mon_time/mon_cpu/mon_gpu/mon_ram/mon_fan/mon_custom`、`gauge_1..gauge_4`、`text_line_1..text_line_12`、`media_line_1..media_line_12`；未设置的字段沿用全局 `font_*`；面板「各行字体」逐行选择字体（含「…」打开 Windows 系统字体对话框）/字号/粗细/斜体，CLI 可用 `--font-items '{...}'` |
 | `fps` | `1..30` | 刷新率（后台帧流按此频率渲染，相同画面 0.75s 保活重发） |
 | `rotation` | `0` / `90` / `180` / `270` | 屏幕显示方向（叠加设备硬件线序基准；非方屏 90/270 时逻辑画布自动交换宽高后旋转回原生缓冲） |
 | `timeout` | `0..60` 分钟（0=常亮） | 自动熄屏（超时发送黑帧） |
-| `theme_color` | `#000000` ~ `#FFFFFF`、`rainbow` 或 `follow_rgb` | 主题色；`rainbow` 为随时间循环的彩虹色，`follow_rgb` 跟随当前 RGB 灯光颜色（RGB 灯效为彩虹或音乐律动颜色模式为彩虹时同步变为动态彩虹；面板中「彩虹」与「跟随RGB灯光」互斥，可同时关闭） |
+| `theme_color` | `#000000` ~ `#FFFFFF`、`rainbow` 或 `follow_rgb` | 主题色；`rainbow` 为彩虹主题（`clock` / `system_info` / `system_monitor` / `text` / `gauge` 与「彩虹」内容同款的横向滚动彩虹渐变着色；`off` / `image` / `gif` / `video` 不受影响），`follow_rgb` 跟随当前 RGB 灯光颜色（RGB 灯效为彩虹或音乐律动颜色模式为彩虹时同步变为动态彩虹，并按彩虹主题样式渲染；面板中「彩虹」与「跟随RGB灯光」互斥，可同时关闭；显示内容为「彩虹」时隐藏主题色选项） |
 | `text` | ≤64 字符 | 自定义显示文本 / 系统信息附加名称 |
 | `gauge` | `0..100%` | 手动仪表数值（`gauge_source=manual` 时生效） |
 | `pixel_order` | `rgb565_le` / `rgb565_be` + `invert_rgb565` | 直连 RGB565 字节序由协议自动匹配；`invert_rgb565` 可修正 R/B 通道颠倒 |
@@ -565,9 +572,9 @@ python -m unittest discover -s tests -v
 
 ## 11. 版本号与更新日志
 
-- 当前版本：`v0.16.5`。版本号定义在 [devices/constants.py](devices/constants.py) 的 `APP_VERSION`，控制台、Web 面板侧栏与「关于」页统一读取该值。
+- 当前版本：`v0.18.4`。版本号定义在 [devices/constants.py](devices/constants.py) 的 `APP_VERSION`，控制台、Web 面板侧栏与「关于」页统一读取该值。
 - 递增规则：程序重构 `v(n+1).0.0`；新增功能 `vx.(n+1).0`；修改功能 `vx.x.(n+1)`。每次改动功能后应自动递增版本号、更新 `CHANGELOG.md` 顶部记录（可用 [devices/about.py](devices/about.py) 的 `bump_version()` 计算新版本号）。
-- 发布命名约定：新建 GitHub Release 时，发布标题统一使用「缩写 + 版本号」格式，即 `MDC vX.Y.Z`（例如 `MDC v0.16.6`）；安装包与便携包文件名统一使用 `MDC-vX.Y.Z-setup.exe` / `MDC-vX.Y.Z-portable.zip`。Git 标签保持 `vX.Y.Z`，以与 `CHANGELOG.md` 及关于页的版本解析规则一致。
+- 发布命名约定：新建 GitHub Release 时，发布标题统一使用「缩写 + 版本号」格式，即 `MDC vX.Y.Z`（例如 `MDC v0.17.1`）；安装包与便携包文件名统一使用 `MDC-vX.Y.Z-setup.exe` / `MDC-vX.Y.Z-portable.zip`。Git 标签保持 `vX.Y.Z`，以与 `CHANGELOG.md` 及关于页的版本解析规则一致。
 - 全部更新日志见 [CHANGELOG.md](CHANGELOG.md)；面板「关于」页通过 `/api/about` 实时读取并展示当前版本号、更新日志、使用与借鉴的代码项目及致谢（版本号规则仅记录于本文件与 `CHANGELOG.md`，不在关于页显示）。
 - 项目现状、已知限制与技术债、后续路线图见 [PLAN.md](PLAN.md)。
 

@@ -1069,6 +1069,7 @@ class DeviceManager:
             "cpu_usage", "cpu_percent", "gpu_usage", "gpu_percent",
             "gpu_mem_used", "gpu_mem_total", "gpu_fan", "gpu_clock", "gpu_mem_clock",
             "cpu_clock_mhz", "cpu_clock_ghz", "mem_temp",
+            "gpu_devices", "mem_modules",
             "net_up_bps", "net_down_bps",
             "disk_read_bps", "disk_write_bps", "disk_usage", "disk_temp",
             "mem_percent", "mem_used_gb", "mem_total_gb",

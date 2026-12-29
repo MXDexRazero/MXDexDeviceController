@@ -55,6 +55,7 @@ class LCDGaugeSource(str, Enum):
     CPU_USAGE = "cpu_usage"
     GPU_USAGE = "gpu_usage"
     RAM_USAGE = "ram_usage"
+    RAM_TEMP = "ram_temp"
     FAN_RPM = "fan_rpm"
 
 
@@ -283,10 +284,38 @@ LCD_CLOCK_DEFAULT_ITEMS = ("time", "date", "weekday")
 LCD_MONITOR_ITEMS = ("title", "time", "cpu", "gpu", "ram", "fan", "custom")
 LCD_MONITOR_DEFAULT_ITEMS = ("title", "time", "cpu", "gpu", "ram", "fan")
 LCD_MONITOR_TITLE_MAX_LEN = 32
+# 系统信息 / 系统监控的监控项与可选自定义采集源
+LCD_MONITOR_ITEM_KEYS = ("cpu", "gpu", "ram", "fan")
+LCD_MONITOR_SOURCE_KEYS = (
+    "cpu", "gpu", "ram", "fan",
+    "cpu_temp", "gpu_temp", "cpu_usage", "gpu_usage", "ram_usage", "ram_temp", "fan_rpm",
+)
+# 采集源对应的多设备类型：gpu=多显卡 / ram=多根内存 / fan=多个风扇控制器
+LCD_SOURCE_DEVICE_KINDS = {
+    "gpu": "gpu", "gpu_temp": "gpu", "gpu_usage": "gpu",
+    "ram_temp": "ram",
+    "fan": "fan", "fan_rpm": "fan",
+}
 LCD_GAUGE_MAX_COUNT = 4
 LCD_FONT_SCALE_MIN = 50
 LCD_FONT_SCALE_MAX = 200
 LCD_FONT_SCALE_DEFAULT = 100
+# 「文本」内容可选字体（空字符串 = 默认 Consolas / 微软雅黑）
+LCD_FONT_FAMILIES = (
+    "", "Consolas", "Microsoft YaHei", "DengXian", "SimHei", "SimSun",
+    "KaiTi", "Segoe UI", "Arial", "Verdana", "Times New Roman",
+)
+# 各行可单独设置字体/字号的行键（按显示内容区分）
+LCD_FONT_LINE_KEYS = (
+    "clock_time", "clock_date", "clock_weekday", "clock_custom",
+    "info_title", "info_cpu", "info_gpu", "info_ram", "info_fan", "info_custom",
+    "mon_title", "mon_time", "mon_cpu", "mon_gpu", "mon_ram", "mon_fan", "mon_custom",
+    *[f"gauge_{i}" for i in range(1, LCD_GAUGE_MAX_COUNT + 1)],
+    *[f"text_line_{i}" for i in range(1, 13)],
+    *[f"media_line_{i}" for i in range(1, 13)],
+)
+LCD_FONT_LINE_SIZE_MIN = 50
+LCD_FONT_LINE_SIZE_MAX = 200
 LCD_MEDIA_FITS = ("cover", "contain")
 LCD_MEDIA_ITEMS = ("overlay",)          # 图片/GIF/视频可叠加自定义文本
 LCD_MEDIA_DEFAULT_ITEMS = ()
@@ -329,4 +358,4 @@ PRESETS = {
 }
 
 APP_NAME = "MXDexDeviceController"
-APP_VERSION = "0.16.5"
+APP_VERSION = "0.18.4"

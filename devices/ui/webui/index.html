@@ -843,6 +843,7 @@ tr:hover td{background:rgba(255,255,255,.025)}
                   <div class="field" style="grid-template-columns:1fr"><label id="fan-min-label">最低占空比 0-100%</label><input type="number" id="fan-min" min="0" max="100" value="20"></div>
                   <div class="field" style="grid-template-columns:1fr"><label>实时温度</label><div class="inline"><div class="pill">CPU <b id="fan-temp">--</b>°C</div><div class="pill">GPU <b id="fan-gpu-temp">--</b>°C</div></div></div>
                 </div>
+                <div class="small" id="fan-zero-hint" style="margin-top:10px">提示：0% 占空比只会把 PWM 输出降到 0%，主板不会切断 12V 供电；部分风扇在该状态下仍会以硬件最低转速运转（并非物理停转）。需要完全停转时请使用支持 0-RPM 停转的风扇或带独立断电控制的风扇控制器。</div>
               </div>
             </div>
             <div class="fan-curve-panel">
@@ -905,6 +906,17 @@ tr:hover td{background:rgba(255,255,255,.025)}
               <div class="field" id="lcd-text-align-field" style="display:none"><label>文字对齐方式</label>
                 <select id="lcd-text-align"><option value="center">居中</option><option value="left">左对齐</option><option value="right">右对齐</option></select>
               </div>
+              <div class="field" id="lcd-text-font-field" style="display:none;align-items:start"><label style="padding-top:6px">文字字体</label>
+                <div class="inline" style="flex-wrap:wrap;gap:8px">
+                  <select id="lcd-font-family" style="max-width:180px"><option value="">默认（Consolas / 微软雅黑）</option></select>
+                  <button class="btn sm" type="button" onclick="pickLcdFont('global')">选择系统字体…</button>
+                  <label class="inline" style="gap:6px;white-space:nowrap;cursor:pointer"><input type="checkbox" id="lcd-font-bold" checked> 粗体</label>
+                  <label class="inline" style="gap:6px;white-space:nowrap;cursor:pointer"><input type="checkbox" id="lcd-font-italic"> 斜体</label>
+                </div>
+              </div>
+              <div class="field" id="lcd-font-rows-field" style="display:none;align-items:start"><label style="padding-top:6px;white-space:nowrap">各行字体</label>
+                <div id="lcd-font-rows" style="display:flex;flex-direction:column;gap:6px;width:100%"></div>
+              </div>
               <div class="field" id="lcd-media-field"><label>素材文件（图片 / GIF / 视频）</label>
                 <div class="media-row">
                   <input type="text" id="lcd-media-path" placeholder="选择文件或输入本机路径">
@@ -916,7 +928,10 @@ tr:hover td{background:rgba(255,255,255,.025)}
               <div class="field" id="lcd-media-fit-field" style="display:none"><label>素材填充方式</label>
                 <select id="lcd-media-fit"><option value="cover">裁剪铺满</option><option value="contain">完整显示（留黑边）</option></select>
               </div>
-              <div class="field"><label>主题色</label><div class="inline"><input type="color" id="lcd-theme-pick" value="#00e5ff"><input type="text" id="lcd-theme" value="#00E5FF" style="max-width:150px"><label class="inline" style="gap:6px;white-space:nowrap;cursor:pointer"><input type="checkbox" id="lcd-theme-rainbow" onchange="onLcdThemeRainbow()"> 彩虹</label><label class="inline" style="gap:6px;white-space:nowrap;cursor:pointer"><input type="checkbox" id="lcd-theme-follow" onchange="onLcdThemeFollow()"> 跟随RGB灯光</label></div></div>
+              <div class="field" id="lcd-monitor-field" style="display:none;align-items:start"><label style="padding-top:6px">监控项设备/排序</label>
+                <div id="lcd-monitor-list" style="display:flex;flex-direction:column;gap:6px;width:100%"></div>
+              </div>
+              <div class="field" id="lcd-theme-field"><label>主题色</label><div class="inline"><input type="color" id="lcd-theme-pick" value="#00e5ff"><input type="text" id="lcd-theme" value="#00E5FF" style="max-width:150px"><label class="inline" style="gap:6px;white-space:nowrap;cursor:pointer"><input type="checkbox" id="lcd-theme-rainbow" onchange="onLcdThemeRainbow()"> 彩虹</label><label class="inline" style="gap:6px;white-space:nowrap;cursor:pointer"><input type="checkbox" id="lcd-theme-follow" onchange="onLcdThemeFollow()"> 跟随RGB灯光</label></div></div>
               <div class="field"><label>亮度 0-100%</label><div class="range-wrap"><input type="range" id="lcd-bright" min="0" max="100" value="60"><span class="range-val" id="lcd-bright-v">60%</span></div></div>
               <div class="field" id="lcd-font-scale-field"><label>字体大小 50-200%</label><div class="range-wrap"><input type="range" id="lcd-font-scale" min="50" max="200" step="5" value="100"><span class="range-val" id="lcd-font-scale-v">100%</span></div></div>
               <div class="field"><label>刷新率 1-30fps</label><div class="range-wrap"><input type="range" id="lcd-fps" min="1" max="30" value="10"><span class="range-val" id="lcd-fps-v">10</span></div></div>
@@ -1052,16 +1067,16 @@ tr:hover td{background:rgba(255,255,255,.025)}
           <div class="taskbar-warning" id="taskbar-space-warning"></div>
           <div class="card-head" style="margin:14px 0 8px"><h3 style="font-size:13px">实时预览</h3><span class="hint">实际显示在任务栏空闲区域，自动适配任务栏深浅配色与可用宽度</span></div>
           <div class="taskbar-preview"><span class="tb-icon level-0" id="taskbar-preview-icon">C</span><span id="taskbar-preview-text">处理器: --GHz --°C --%   显卡: --MHz --°C --%   内存: --GB --°C --%</span></div>
-          <p class="small" style="margin-top:14px">停靠方式：作为任务栏（Shell_TrayWnd）子窗口嵌入空闲区域，不覆盖程序图标；任务栏图标过多时会按显示顺序自动减少显示项，仍放不下则自动隐藏并在上方提示。左键点击监控条打开控制面板；右键默认透传给任务栏（可在下方「右键行为」中关闭），关闭后右键可打开面板 / 隐藏任务栏监控 / 退出程序；全屏应用或任务栏自动隐藏时自动收起。功能总开关位于「设置 → 功能开关 → 任务栏监控」。</p>
+          <p class="small" style="margin-top:14px">停靠方式：作为任务栏（Shell_TrayWnd）子窗口嵌入空闲区域，不覆盖程序图标；任务栏图标过多时会按显示顺序自动减少显示项，仍放不下则自动隐藏并在上方提示。左键点击监控条打开控制面板；右键默认不弹出监控菜单（直接交给任务栏，可在下方「右键菜单」中开启），开启「关闭右键菜单」后右键可打开监控菜单（打开控制面板 / 隐藏任务栏监控 / 退出程序）；全屏应用或任务栏自动隐藏时自动收起。功能总开关位于「设置 → 功能开关 → 任务栏监控」。</p>
         </div>
         <div class="card">
           <div class="card-head"><h3>显示项与顺序</h3><span class="hint">开关显示项；使用 ↑ ↓ 调整显示顺序（列表中从上到下即任务栏中从左到右）</span></div>
           <div class="taskbar-item-list" id="taskbar-options"></div>
         </div>
         <div class="card">
-          <div class="card-head"><h3>右键行为</h3><span class="hint">控制右键点击任务栏监控区域时的行为</span></div>
-          <div class="field"><label>右键透传</label><div class="inline" style="cursor:pointer" onclick="toggleTaskbarRightClick()"><div class="switch" id="taskbar-right-click"></div><span id="taskbar-right-click-desc" class="small">--</span></div></div>
-          <p class="small">开启后，右键点击任务栏监控条会把右键信号直接透传给任务栏，弹出任务栏自身的右键菜单，监控条不会拦截；关闭后，右键监控条弹出监控菜单（打开控制面板 / 隐藏任务栏监控 / 退出程序）。</p>
+          <div class="card-head"><h3>右键菜单</h3><span class="hint">控制右键点击任务栏监控区域时是否弹出本程序的监控菜单</span></div>
+          <div class="field"><label>关闭右键菜单</label><div class="inline" style="cursor:pointer" onclick="toggleTaskbarRightClick()"><div class="switch" id="taskbar-right-click"></div><span id="taskbar-right-click-desc" class="small">--</span></div></div>
+          <p class="small">开启「关闭右键菜单」后，右键点击任务栏监控条无法打开本程序的监控菜单（打开控制面板 / 隐藏任务栏监控 / 退出程序），右键会直接交给任务栏；关闭该开关后，右键点击监控条可正常打开本程序的监控菜单。</p>
         </div>
         <div class="card">
           <div class="card-head"><h3>字体设置</h3><span class="hint">修改任务栏监控文字字体、字号与粗体 / 斜体</span></div>
@@ -1100,6 +1115,15 @@ tr:hover td{background:rgba(255,255,255,.025)}
             <button class="btn danger" onclick="act('exit')">退出程序</button>
           </div>
           <p class="small" style="margin-top:14px">关闭面板窗口仅转入后台托盘，不会终止程序；双击系统托盘图标可唤出面板，右键托盘可切换开机自启或彻底退出。</p>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>自动获取管理员权限</h3><span class="hint">每次启动自动请求管理员权限并连接需要提权的设备</span></div>
+          <div class="field"><label>自动获取管理员权限</label>
+            <div class="inline"><div class="switch" id="admin-switch" onclick="toggleAutoAdmin()"></div>
+              <span id="admin-text">已关闭</span></div>
+          </div>
+          <div class="field"><label>当前运行权限</label><div class="cmd" id="admin-state">--</div></div>
+          <p class="small" style="margin-top:14px">管理员权限用于：<b>寒冰堡垒 2.4 寸屏直连需要管理员权限</b>（PhysicalDrive 读写与屏幕接管）、GPU 超频写入与显卡风扇手动调速需要管理员权限（NVML 写入）、结束 TRCC 进程以接管屏幕、结束占用 RGB 灯控的冲突程序或系统服务等操作。<br>开启后，每次启动程序（包括开机自启动 / 后台常驻与托盘重启）都会自动弹出 UAC 请求管理员权限，提权成功后自动连接并恢复已配置的实体设备；若在 UAC 中取消，则以普通权限继续运行，仍可在各功能页按需点击「管理员授权」单独授权。</p>
         </div>
         <div class="card" id="dep-setup-card">
           <div class="card-head"><h3>首次依赖检查与自动安装</h3>
@@ -1197,7 +1221,7 @@ let rgbMode = 'static', rgbDir = 'forward', fanStrategy = 'balanced', lcdContent
 let logFilter = 'all';
 const LOG_CATS = [['all','全部'],['command','指令'],['auto','自动同步'],['system','系统'],['warning','警告'],['error','错误']];
 const LCD_CONTENT_LABELS = {off:'关闭',clock:'时钟',system_info:'系统信息',system_monitor:'系统监控',text:'文本',rainbow:'彩虹',gauge:'仪表',image:'图片',gif:'GIF 动图',video:'视频'};
-const LCD_GAUGE_LABELS = {manual:'手动数值',cpu_temp:'CPU 温度',gpu_temp:'GPU 温度',cpu_usage:'CPU 占用率',gpu_usage:'GPU 占用率',ram_usage:'内存占用率',fan_rpm:'风扇转速 RPM'};
+const LCD_GAUGE_LABELS = {manual:'手动数值',cpu_temp:'CPU 温度',gpu_temp:'GPU 温度',cpu_usage:'CPU 占用率',gpu_usage:'GPU 占用率',ram_usage:'内存占用率',ram_temp:'内存温度',fan_rpm:'风扇转速 RPM'};
 const FAN_STRATEGY_LABELS = {auto:'自动', silent:'静音', balanced:'均衡', performance:'性能', curve:'自定义曲线', manual:'手动', stop:'停转'};
 const FAN_STRATEGY_HINTS = {
   auto:'自动：按自定义曲线自动调速',
@@ -1206,7 +1230,7 @@ const FAN_STRATEGY_HINTS = {
   performance:'性能：使用内置性能曲线',
   curve:'自定义曲线：使用手动调整后保存的曲线',
   manual:'手动：固定占空比（下方滑块）',
-  stop:'停转：强制 0% 占空比'
+  stop:'停转：强制 0% 占空比（部分风扇在 0% 仍会以最低转速运转）'
 };
 const FAN_CURVE_PRESET_LABELS = {silent:'静音曲线', balanced:'均衡曲线', performance:'性能曲线'};
 let lcdMedia = {path:'', url:'', kind:'', img:null, video:null, ready:false};
@@ -1216,11 +1240,22 @@ let lcdInfoItems = ['title','cpu','gpu','fan','custom'];
 let lcdClockItems = ['time','date','weekday'];
 let lcdMonitorItems = ['title','time','cpu','gpu','ram','fan'];
 let lcdMediaItems = [];
+let lcdFontItems = {};
+let lcdInfoSources = {};
+let lcdMonitorSources = {};
+let lcdInfoDevices = {};
+let lcdMonitorDevices = {};
 let lcdGauges = [{source:'manual', value:50, fan:''}];
 const LCD_INFO_ITEM_LABELS = {title:'标题', cpu:'CPU', gpu:'GPU', ram:'内存', fan:'风扇', custom:'自定义文本'};
 const LCD_CLOCK_ITEM_LABELS = {time:'时间', date:'日期', weekday:'星期', custom:'自定义文本'};
 const LCD_MONITOR_ITEM_LABELS = {title:'标题', time:'时间', cpu:'CPU', gpu:'GPU', ram:'内存', fan:'风扇/底栏', custom:'自定义文本'};
 const LCD_MEDIA_ITEM_LABELS = {overlay:'叠加文本'};
+const LCD_MONITOR_SOURCE_LABELS = {
+  cpu:'CPU（温度+占用率）', gpu:'GPU（温度+占用率）', ram:'内存（占用率+已用/总量）', fan:'风扇（转速）',
+  cpu_temp:'CPU 温度', gpu_temp:'GPU 温度', cpu_usage:'CPU 占用率', gpu_usage:'GPU 占用率',
+  ram_usage:'内存占用率', ram_temp:'内存温度', fan_rpm:'风扇转速 RPM'
+};
+const LCD_SOURCE_DEVICE_KINDS = {gpu:'gpu', gpu_temp:'gpu', gpu_usage:'gpu', ram_temp:'ram', fan:'fan', fan_rpm:'fan'};
 const LCD_TEXT_VAR_HINT = '支持变量：{cpu_temp} {cpu_usage} {gpu_temp} {gpu_usage} {mem_percent} {mem_used} {mem_total} {fan_rpm} {gpu_mem_used} {gpu_mem_total} {time} {date} {weekday}';
 const DEMO_DEVICE = 'rgb.demo_virtual';
 const RGB_MODE_LABELS = {off:'关闭', static:'常亮', breathing:'呼吸', rainbow:'彩虹', wave:'波浪', music:'音乐律动', custom:'逐灯自定义', follow:'温度跟随'};
@@ -1761,6 +1796,8 @@ function applyFanPumpUI(){
   }
   if($('fan-stop-label')) $('fan-stop-label').textContent = isPump
     ? '停转温度 (水泵已禁用)' : '停转温度 0-60°C (0=禁用)';
+  const zeroHint = $('fan-zero-hint');
+  if(zeroHint) zeroHint.style.display = isPump ? 'none' : '';
 }
 function drawFanCurve(){
   const c = $('fan-curve-canvas'); if(!c) return;
@@ -2212,6 +2249,7 @@ async function refresh(){
     renderFeatureSetting();
     renderVirtualSetting();
     renderTaskbarSetting();
+    renderAutoAdminSetting();
     if(S.dependency_setup) dsRender();
     if($('view-system') && $('view-system').classList.contains('active')) initDependencies();
 
@@ -2339,6 +2377,23 @@ function syncForms(){
       chips('lcd-contents', S.ranges.lcd_contents, lcdContent, v=>{lcdContent=v; lcdFormDirty=true; updateLcdFieldVisibility(); drawLcd();}, LCD_CONTENT_LABELS);
       setIfIdle('lcd-text', l.target.text||'');
       setIfIdle('lcd-text-align', l.target.text_align||'center');
+      lcdEnsureFontOptions();
+      {
+        const fsel0=$('lcd-font-family');
+        const curFam=(l.target.font_family||'').trim();
+        if(fsel0 && curFam && ![...fsel0.options].some(o=>o.value===curFam)){
+          const o=document.createElement('option'); o.value=curFam; o.textContent=curFam; fsel0.appendChild(o);
+        }
+        setIfIdle('lcd-font-family', curFam);
+      }
+      if($('lcd-font-bold')) $('lcd-font-bold').checked=(l.target.font_bold===undefined)?true:!!l.target.font_bold;
+      if($('lcd-font-italic')) $('lcd-font-italic').checked=!!l.target.font_italic;
+      lcdFontItems = (l.target.font_items && typeof l.target.font_items==='object')
+        ? JSON.parse(JSON.stringify(l.target.font_items)) : {};
+      lcdInfoDevices = (l.target.info_devices && typeof l.target.info_devices==='object')
+        ? Object.assign({}, l.target.info_devices) : {};
+      lcdMonitorDevices = (l.target.monitor_devices && typeof l.target.monitor_devices==='object')
+        ? Object.assign({}, l.target.monitor_devices) : {};
       setIfIdle('lcd-info-title', l.target.info_title||'MXDEX SYSTEM');
       setIfIdle('lcd-monitor-title', l.target.monitor_title||'SYSTEM MONITOR');
       setIfIdle('lcd-media-fit', l.target.media_fit||'cover');
@@ -2351,8 +2406,14 @@ function syncForms(){
         const gsrcs=(Array.isArray(l.target.gauge_sources)&&l.target.gauge_sources.length)?l.target.gauge_sources:[(l.target.gauge_source||'manual')];
         const gvals=(Array.isArray(l.target.gauge_values)&&l.target.gauge_values.length)?l.target.gauge_values:[(l.target.gauge??50)];
         const gfan=(Array.isArray(l.target.gauge_fan_ids)&&l.target.gauge_fan_ids.length)?l.target.gauge_fan_ids:[];
+        const gdev=(Array.isArray(l.target.gauge_devices)&&l.target.gauge_devices.length)?l.target.gauge_devices:[];
         lcdGauges=[];
-        for(let i=0;i<gc;i++) lcdGauges.push({source:gsrcs[i]||gsrcs[0]||'manual', value:+(gvals[i]??gvals[0]??50), fan:gfan[i]||''});
+        for(let i=0;i<gc;i++){
+          const src=gsrcs[i]||gsrcs[0]||'manual';
+          const fdev=gfan[i]||'';
+          const dev=gdev[i]||(src==='fan_rpm'?fdev:'');
+          lcdGauges.push({source:src, value:+(gvals[i]??gvals[0]??50), fan:fdev, device:dev});
+        }
         const gcountEl=$('lcd-gauge-count'); if(gcountEl) gcountEl.value=String(gc);
         renderLcdGaugeRows();
       }
@@ -2440,49 +2501,161 @@ function renderLcdInfoItems(){
       if(cfg.arr.includes(k)) cfg.set(cfg.arr.filter(x=>x!==k));
       else cfg.set(cfg.arr.concat([k]));
       lcdFormDirty=true;
-      renderLcdInfoItems();
+      updateLcdFieldVisibility();
       drawLcd();
     };
     wrap.appendChild(b);
   });
 }
+function lcdMoveArrayItem(arr, key, dir){
+  const i=arr.indexOf(key); if(i<0) return false;
+  const j=i+dir; if(j<0||j>=arr.length) return false;
+  const tmp=arr[i]; arr[i]=arr[j]; arr[j]=tmp; return true;
+}
+function lcdMetricNeighbor(arr, key, dir){
+  const metricSet=['cpu','gpu','ram','fan'];
+  let i=arr.indexOf(key); if(i<0) return false;
+  let j=i+dir;
+  while(j>=0 && j<arr.length && !metricSet.includes(arr[j])) j+=dir;
+  return j>=0 && j<arr.length;
+}
+function lcdMoveMetricItem(arr, key, dir){
+  const metricSet=['cpu','gpu','ram','fan'];
+  let i=arr.indexOf(key); if(i<0) return false;
+  let j=i+dir;
+  while(j>=0 && j<arr.length && !metricSet.includes(arr[j])) j+=dir;
+  if(j<0||j>=arr.length) return false;
+  const tmp=arr[i]; arr[i]=arr[j]; arr[j]=tmp; return true;
+}
+function lcdDeviceOptions(kind){
+  const st=lcdTelemetry();
+  const out=[];
+  if(kind==='gpu'){
+    const devs=st.gpu_devices||[];
+    const first=devs[0];
+    out.push({value:'', label:'默认（GPU 1'+(first&&first.name?' · '+first.name:'')+'）'});
+    devs.forEach((d,i)=>out.push({value:d.id||('gpu:'+i), label:'GPU '+(i+1)+(d.name?' · '+d.name:'')}));
+  }else if(kind==='ram'){
+    out.push({value:'', label:'所有内存平均值'});
+    const mods=st.mem_modules||[];
+    mods.forEach((m,i)=>{
+      const t=(m.temp===null||m.temp===undefined)?'--':m.temp+'°C';
+      out.push({value:m.id||('mem:'+i), label:'内存 '+(m.index||i+1)+' · '+t+(m.address?' · '+m.address:'')});
+    });
+  }else if(kind==='fan'){
+    out.push({value:'', label:'默认风扇转速'});
+    const fanDevs=((S&&S.devices)||[]).filter(d=>d.category==='fan');
+    const rpms=(st.fan_rpms&&typeof st.fan_rpms==='object')?st.fan_rpms:{};
+    fanDevs.forEach(d=>{
+      const rpm=(rpms[d.id]!==undefined)?rpms[d.id]:((d.fan_rpm!==null&&d.fan_rpm!==undefined)?d.fan_rpm:(d.telemetry&&d.telemetry.fan_rpm));
+      out.push({value:d.id, label:d.name+(rpm!==null&&rpm!==undefined?` · ${rpm} RPM`:'')});
+    });
+  }
+  return out;
+}
+function lcdMonitorItemKind(item){
+  if(item==='gpu') return 'gpu';
+  if(item==='ram') return 'ram';
+  if(item==='fan') return 'fan';
+  return '';
+}
+function renderLcdMonitorList(){
+  const wrap=$('lcd-monitor-list'), field=$('lcd-monitor-field');
+  if(!wrap) return;
+  wrap.innerHTML='';
+  const isInfo=lcdContent==='system_info', isMonitor=lcdContent==='system_monitor';
+  if(field) field.style.display=(isInfo||isMonitor)?'':'none';
+  if(!isInfo && !isMonitor) return;
+  if(!lcdInfoDevices||typeof lcdInfoDevices!=='object') lcdInfoDevices={};
+  if(!lcdMonitorDevices||typeof lcdMonitorDevices!=='object') lcdMonitorDevices={};
+  const metricKeys=['cpu','gpu','ram','fan'];
+  const defs=[];
+  if(isInfo){
+    (lcdInfoItems||[]).forEach(k=>{
+      defs.push({item:k, label:LCD_INFO_ITEM_LABELS[k]||k, kind:lcdMonitorItemKind(k),
+                 devState:lcdInfoDevices,
+                 canUp:lcdInfoItems.indexOf(k)>0,
+                 canDown:lcdInfoItems.indexOf(k)>=0 && lcdInfoItems.indexOf(k)<lcdInfoItems.length-1,
+                 move:dir=>lcdMoveArrayItem(lcdInfoItems,k,dir)});
+    });
+  }else{
+    (lcdMonitorItems||[]).filter(k=>metricKeys.includes(k)).forEach(k=>{
+      defs.push({item:k, label:LCD_MONITOR_ITEM_LABELS[k]||k, kind:lcdMonitorItemKind(k),
+                 devState:lcdMonitorDevices,
+                 canUp:lcdMetricNeighbor(lcdMonitorItems,k,-1),
+                 canDown:lcdMetricNeighbor(lcdMonitorItems,k,1),
+                 move:dir=>lcdMoveMetricItem(lcdMonitorItems,k,dir)});
+    });
+  }
+  if(!defs.length){ if(field) field.style.display='none'; return; }
+  defs.forEach(d=>{
+    const row=document.createElement('div'); row.style.cssText='display:flex;gap:6px;align-items:center;flex-wrap:wrap';
+    const lab=document.createElement('span'); lab.className='small'; lab.style.minWidth='64px'; lab.textContent=d.label; row.appendChild(lab);
+    if(d.kind){
+      const opts=lcdDeviceOptions(d.kind);
+      const needDev=(d.kind==='gpu')?(opts.length>2):(opts.length>1);
+      if(needDev){
+        if(!d.devState||typeof d.devState!=='object') d.devState={};
+        const dsel=document.createElement('select'); dsel.style.maxWidth='210px';
+        opts.forEach(o=>{ const opt=document.createElement('option'); opt.value=o.value; opt.textContent=o.label; dsel.appendChild(opt); });
+        const curDev=d.devState[d.item]||'';
+        if(curDev && !opts.some(o=>o.value===curDev)){ const opt=document.createElement('option'); opt.value=curDev; opt.textContent=curDev; dsel.appendChild(opt); }
+        dsel.value=opts.some(o=>o.value===curDev)?curDev:(opts[0]?opts[0].value:'');
+        dsel.onchange=()=>{ if(dsel.value) d.devState[d.item]=dsel.value; else delete d.devState[d.item]; lcdFormDirty=true; drawLcd(); };
+        row.appendChild(dsel);
+      }
+    }
+    const up=document.createElement('button'); up.type='button'; up.className='btn sm'; up.textContent='↑'; up.title='上移'; up.disabled=!d.canUp;
+    up.onclick=()=>{ if(d.move(-1)){ lcdFormDirty=true; updateLcdFieldVisibility(); drawLcd(); } };
+    const down=document.createElement('button'); down.type='button'; down.className='btn sm'; down.textContent='↓'; down.title='下移'; down.disabled=!d.canDown;
+    down.onclick=()=>{ if(d.move(1)){ lcdFormDirty=true; updateLcdFieldVisibility(); drawLcd(); } };
+    row.appendChild(up); row.appendChild(down);
+    wrap.appendChild(row);
+  });
+}
 function lcdNewGaugeSource(){
-  const pool=['cpu_temp','gpu_temp','cpu_usage','gpu_usage','ram_usage','fan_rpm','manual'];
+  const pool=['cpu_temp','gpu_temp','cpu_usage','gpu_usage','ram_usage','ram_temp','fan_rpm','manual'];
   const used=lcdGauges.map(g=>g.source);
   return pool.find(k=>!used.includes(k))||'manual';
 }
 function renderLcdGaugeRows(){
   const wrap=$('lcd-gauge-rows'); if(!wrap) return;
-  const keys=(S&&S.ranges&&S.ranges.lcd_gauge_sources)||['manual','cpu_temp','gpu_temp','cpu_usage','gpu_usage','ram_usage','fan_rpm'];
+  const keys=(S&&S.ranges&&S.ranges.lcd_gauge_sources)||['manual','cpu_temp','gpu_temp','cpu_usage','gpu_usage','ram_usage','ram_temp','fan_rpm'];
   wrap.innerHTML='';
   lcdGauges.forEach((g,i)=>{
     const row=document.createElement('div');
     row.style.cssText='display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap';
     const lab=document.createElement('span'); lab.className='small'; lab.style.minWidth='46px'; lab.textContent='仪表 '+(i+1);
+    const up=document.createElement('button'); up.type='button'; up.className='btn sm'; up.textContent='↑'; up.title='上移'; up.disabled=i===0;
+    up.onclick=()=>{ if(i>0){ const t=lcdGauges[i-1]; lcdGauges[i-1]=lcdGauges[i]; lcdGauges[i]=t; lcdFormDirty=true; renderLcdGaugeRows(); drawLcd(); } };
+    const down=document.createElement('button'); down.type='button'; down.className='btn sm'; down.textContent='↓'; down.title='下移'; down.disabled=i>=lcdGauges.length-1;
+    down.onclick=()=>{ if(i<lcdGauges.length-1){ const t=lcdGauges[i+1]; lcdGauges[i+1]=lcdGauges[i]; lcdGauges[i]=t; lcdFormDirty=true; renderLcdGaugeRows(); drawLcd(); } };
+    row.appendChild(lab); row.appendChild(up); row.appendChild(down);
     const sel=document.createElement('select'); sel.style.maxWidth='150px';
     keys.forEach(k=>{ const o=document.createElement('option'); o.value=k; o.textContent=LCD_GAUGE_LABELS[k]||k; sel.appendChild(o); });
     sel.value=keys.includes(g.source)?g.source:'manual';
-    sel.onchange=()=>{ g.source=sel.value; lcdFormDirty=true; renderLcdGaugeRows(); drawLcd(); };
-    row.appendChild(lab); row.appendChild(sel);
-    if((g.source||'manual')==='fan_rpm'){
-      const fanDevs=((S&&S.devices)||[]).filter(d=>d.category==='fan');
-      const fsel=document.createElement('select'); fsel.style.maxWidth='220px';
-      const defOpt=document.createElement('option'); defOpt.value=''; defOpt.textContent='默认风扇转速';
-      fsel.appendChild(defOpt);
-      let known=false;
-      fanDevs.forEach(d=>{
-        const o=document.createElement('option'); o.value=d.id;
-        const rpm=(d.fan_rpm!==null&&d.fan_rpm!==undefined)?d.fan_rpm:(d.telemetry&&d.telemetry.fan_rpm);
-        o.textContent=d.name+(rpm!==null&&rpm!==undefined?` · ${rpm} RPM`:'');
-        if(d.id===g.fan) known=true;
-        fsel.appendChild(o);
-      });
-      if(g.fan && !known){
-        const o=document.createElement('option'); o.value=g.fan; o.textContent=g.fan; fsel.appendChild(o);
+    sel.onchange=()=>{
+      const oldKind=LCD_SOURCE_DEVICE_KINDS[g.source||'manual']||'';
+      g.source=sel.value;
+      const newKind=LCD_SOURCE_DEVICE_KINDS[g.source]||'';
+      if(newKind!==oldKind){ g.device=''; if(newKind!=='fan') g.fan=''; }
+      lcdFormDirty=true; renderLcdGaugeRows(); drawLcd();
+    };
+    row.appendChild(sel);
+    const srcKey=g.source||'manual';
+    const kind=LCD_SOURCE_DEVICE_KINDS[srcKey]||'';
+    if(kind){
+      const opts=lcdDeviceOptions(kind);
+      const needDev=(kind==='gpu')?(opts.length>2):(opts.length>1);
+      if(needDev){
+        const fsel=document.createElement('select'); fsel.style.maxWidth='220px';
+        opts.forEach(o=>{ const op=document.createElement('option'); op.value=o.value; op.textContent=o.label; fsel.appendChild(op); });
+        const curDev=(g.device!==undefined&&g.device!==null&&g.device!=='')?g.device:((kind==='fan')?(g.fan||''):'');
+        if(curDev && !opts.some(o=>o.value===curDev)){ const op=document.createElement('option'); op.value=curDev; op.textContent=curDev; fsel.appendChild(op); }
+        fsel.value=opts.some(o=>o.value===curDev)?curDev:(opts[0]?opts[0].value:'');
+        fsel.onchange=()=>{ g.device=fsel.value; if(kind==='fan') g.fan=fsel.value; lcdFormDirty=true; drawLcd(); };
+        row.appendChild(fsel);
       }
-      fsel.value=g.fan||'';
-      fsel.onchange=()=>{ g.fan=fsel.value; lcdFormDirty=true; drawLcd(); };
-      row.appendChild(fsel);
     }
     if((g.source||'manual')==='manual'){
       const rng=document.createElement('input'); rng.type='range'; rng.min='0'; rng.max='100'; rng.value=String(g.value??50); rng.style.flex='1'; rng.style.minWidth='110px';
@@ -2490,6 +2663,164 @@ function renderLcdGaugeRows(){
       rng.oninput=()=>{ g.value=+rng.value; vv.textContent=rng.value+'%'; lcdFormDirty=true; drawLcd(); };
       row.appendChild(rng); row.appendChild(vv);
     }
+    wrap.appendChild(row);
+  });
+}
+function lcdEnsureFontOptions(){
+  const sel=$('lcd-font-family'); if(!sel || sel.dataset.ready) return;
+  const list=(S&&S.ranges&&Array.isArray(S.ranges.lcd_font_families)&&S.ranges.lcd_font_families.length)
+    ? S.ranges.lcd_font_families
+    : ['','Consolas','Microsoft YaHei','DengXian','SimHei','SimSun','KaiTi','Segoe UI','Arial','Verdana','Times New Roman'];
+  sel.innerHTML='';
+  list.forEach(f=>{ const o=document.createElement('option'); o.value=f; o.textContent=f||'默认（Consolas / 微软雅黑）'; sel.appendChild(o); });
+  sel.dataset.ready='1';
+}
+function lcdTextFontSpec(){
+  const rawFam=($('lcd-font-family')&&$('lcd-font-family').value)||'';
+  const bold=!$('lcd-font-bold') || $('lcd-font-bold').checked;
+  const italic=!!($('lcd-font-italic')&&$('lcd-font-italic').checked);
+  return {family:rawFam, bold, italic};
+}
+function lcdHasCjk(raw){
+  return /[\u2e80-\u9fff\uf900-\ufaff\ufe30-\ufe4f\uff00-\uffef]/.test(String(raw||''));
+}
+function lcdTextFontStack(raw, fam){
+  const cjk=lcdHasCjk(raw);
+  const useFam=String(fam||'').trim();
+  const fallback=cjk?'"Microsoft YaHei",Consolas,monospace':'Consolas,monospace';
+  return useFam?`"${useFam}",${fallback}`:fallback;
+}
+async function pickLcdFont(targetKey){
+  let current='';
+  if(targetKey==='global'){
+    current=($('lcd-font-family')&&$('lcd-font-family').value)||'';
+  }else{
+    const it=(lcdFontItems&&typeof lcdFontItems==='object')?lcdFontItems[targetKey]:null;
+    current=(it&&it.font_family)||'';
+  }
+  try{
+    const res=await api('lcd_pick_font',{font:current});
+    if(!res || res.cancelled || !res.font_family) return;
+    const fam=String(res.font_family).trim();
+    if(!fam) return;
+    if(targetKey==='global'){
+      const sel=$('lcd-font-family');
+      if(sel){
+        if(![...sel.options].some(o=>o.value===fam)){
+          const o=document.createElement('option'); o.value=fam; o.textContent=fam; sel.appendChild(o);
+        }
+        sel.value=fam;
+      }
+      lcdFormDirty=true; drawLcd();
+    }else{
+      if(!lcdFontItems||typeof lcdFontItems!=='object') lcdFontItems={};
+      if(!lcdFontItems[targetKey]||typeof lcdFontItems[targetKey]!=='object') lcdFontItems[targetKey]={};
+      lcdFontItems[targetKey].font_family=fam;
+      lcdFormDirty=true; renderLcdFontRows(); drawLcd();
+    }
+  }catch(e){ toast(e.message,true); }
+}
+function lcdFontSpec(raw, baseBold, baseItalic){
+  const spec=lcdTextFontSpec();
+  const bold=((baseBold===undefined?true:!!baseBold) && spec.bold);
+  const italic=!!baseItalic || spec.italic;
+  const family=lcdTextFontStack(raw, spec.family);
+  return {family, bold, italic, css:(px)=>`${italic?'italic ':''}${bold?'bold ':''}${px}px ${family}`};
+}
+function lcdFontCss(px, raw, baseBold, baseItalic){
+  return lcdFontSpec(raw, baseBold, baseItalic).css(px);
+}
+function lcdLineFont(key, raw, baseBold, baseItalic){
+  const g=lcdFontSpec(raw, baseBold, baseItalic);
+  const it=(lcdFontItems && typeof lcdFontItems==='object' && lcdFontItems[key] && typeof lcdFontItems[key]==='object')?lcdFontItems[key]:null;
+  let family=g.family, bold=g.bold, italic=g.italic, pct=1;
+  if(it){
+    if(it.font_family) family=lcdTextFontStack(raw, it.font_family);
+    if(typeof it.font_bold==='boolean') bold=it.font_bold;
+    if(typeof it.font_italic==='boolean') italic=it.font_italic;
+    if(it.font_size){
+      const s=(+it.font_size||100)/100;
+      if(s>0) pct=Math.max(0.5,Math.min(2,s));
+    }
+  }
+  return {family, bold, italic, pct, css:(px)=>`${italic?'italic ':''}${bold?'bold ':''}${px}px ${family}`};
+}
+function lcdFontFamilies(){
+  return (S&&S.ranges&&Array.isArray(S.ranges.lcd_font_families)&&S.ranges.lcd_font_families.length)
+    ? S.ranges.lcd_font_families
+    : ['','Consolas','Microsoft YaHei','DengXian','SimHei','SimSun','KaiTi','Segoe UI','Arial','Verdana','Times New Roman'];
+}
+function lcdFontLineDefs(){
+  if(lcdContent==='clock'){
+    return [['clock_time','时间','time'],['clock_date','日期','date'],['clock_weekday','星期','weekday'],['clock_custom','自定义文本','custom']]
+      .filter(x=>(lcdClockItems||[]).includes(x[2])).map(x=>[x[0],x[1]]);
+  }
+  if(lcdContent==='system_info'){
+    return [['info_title','标题','title'],['info_cpu','CPU','cpu'],['info_gpu','GPU','gpu'],['info_ram','内存','ram'],['info_fan','风扇','fan'],['info_custom','自定义文本','custom']]
+      .filter(x=>(lcdInfoItems||[]).includes(x[2])).map(x=>[x[0],x[1]]);
+  }
+  if(lcdContent==='system_monitor'){
+    return [['mon_title','标题','title'],['mon_time','时间','time'],['mon_cpu','CPU','cpu'],['mon_gpu','GPU','gpu'],['mon_ram','内存','ram'],['mon_fan','风扇底栏','fan'],['mon_custom','自定义文本','custom']]
+      .filter(x=>(lcdMonitorItems||[]).includes(x[2])).map(x=>[x[0],x[1]]);
+  }
+  if(lcdContent==='gauge'){
+    return (lcdGauges||[]).map((g,i)=>['gauge_'+(i+1),'仪表 '+(i+1)]);
+  }
+  if(lcdContent==='text'){
+    const raw=($('lcd-text')&&$('lcd-text').value)||'MXDex';
+    const n=Math.max(1,Math.min(12,String(raw).split(/\r?\n/).length));
+    const out=[]; for(let i=1;i<=n;i++) out.push(['text_line_'+i,'第 '+i+' 行']);
+    return out;
+  }
+  if(['image','gif','video'].includes(lcdContent) && (lcdMediaItems||[]).includes('overlay')){
+    const raw=($('lcd-text')&&$('lcd-text').value)||'';
+    const n=Math.max(1,Math.min(12,String(raw).split(/\r?\n/).length));
+    const out=[]; for(let i=1;i<=n;i++) out.push(['media_line_'+i,'第 '+i+' 行']);
+    return out;
+  }
+  return [];
+}
+function renderLcdFontRows(){
+  const wrap=$('lcd-font-rows'), field=$('lcd-font-rows-field');
+  const defs=lcdFontLineDefs();
+  const show=defs.length>0;
+  if(field) field.style.display=show?'':'none';
+  if(!wrap) return;
+  wrap.innerHTML='';
+  if(!show) return;
+  const fams=lcdFontFamilies();
+  const limits=(S&&S.ranges&&S.ranges.lcd_font_line_size)||[50,200];
+  const minSz=limits[0]||50, maxSz=limits[1]||200;
+  const ensure=key=>{ if(!lcdFontItems||typeof lcdFontItems!=='object') lcdFontItems={}; if(!lcdFontItems[key]||typeof lcdFontItems[key]!=='object') lcdFontItems[key]={}; };
+  const clean=key=>{ if(lcdFontItems[key] && !Object.keys(lcdFontItems[key]).length) delete lcdFontItems[key]; };
+  defs.forEach(([key,label])=>{
+    const cur=(lcdFontItems&&typeof lcdFontItems[key]==='object'&&lcdFontItems[key])||{};
+    const row=document.createElement('div'); row.style.cssText='display:flex;gap:6px;align-items:center;flex-wrap:wrap';
+    const lab=document.createElement('span'); lab.className='small'; lab.style.minWidth='58px'; lab.textContent=label; row.appendChild(lab);
+    const fsel=document.createElement('select'); fsel.style.maxWidth='150px';
+    const defOpt=document.createElement('option'); defOpt.value=''; defOpt.textContent='跟随默认字体'; fsel.appendChild(defOpt);
+    fams.forEach(f=>{ if(!f) return; const o=document.createElement('option'); o.value=f; o.textContent=f; fsel.appendChild(o); });
+    if(cur.font_family && !fams.includes(cur.font_family)){ const o=document.createElement('option'); o.value=cur.font_family; o.textContent=cur.font_family; fsel.appendChild(o); }
+    fsel.value=cur.font_family||'';
+    fsel.onchange=()=>{ ensure(key); if(fsel.value) lcdFontItems[key].font_family=fsel.value; else delete lcdFontItems[key].font_family; clean(key); lcdFormDirty=true; drawLcd(); };
+    row.appendChild(fsel);
+    const pick=document.createElement('button'); pick.type='button'; pick.className='btn sm'; pick.textContent='…'; pick.title='选择系统字体（Windows 字体对话框）';
+    pick.onclick=()=>pickLcdFont(key);
+    row.appendChild(pick);
+    const sz=document.createElement('input'); sz.type='number'; sz.min=String(minSz); sz.max=String(maxSz); sz.step='5'; sz.value=String(cur.font_size||100); sz.title='字号 %'; sz.style.width='66px';
+    const szUnit=document.createElement('span'); szUnit.className='small'; szUnit.textContent='%';
+    sz.onchange=()=>{ let v=Math.round(+sz.value||100); v=Math.max(minSz,Math.min(maxSz,v)); sz.value=String(v); ensure(key); if(v!==100) lcdFontItems[key].font_size=v; else delete lcdFontItems[key].font_size; clean(key); lcdFormDirty=true; drawLcd(); };
+    row.appendChild(sz); row.appendChild(szUnit);
+    const bsel=document.createElement('select'); bsel.style.maxWidth='88px';
+    [['','默认粗细'],['1','粗体'],['0','常规']].forEach(([v,t])=>{ const o=document.createElement('option'); o.value=v; o.textContent=t; bsel.appendChild(o); });
+    bsel.value=('font_bold' in cur)?(cur.font_bold?'1':'0'):'';
+    bsel.onchange=()=>{ ensure(key); if(bsel.value==='') delete lcdFontItems[key].font_bold; else lcdFontItems[key].font_bold=(bsel.value==='1'); clean(key); lcdFormDirty=true; drawLcd(); };
+    row.appendChild(bsel);
+    const isel=document.createElement('select'); isel.style.maxWidth='88px';
+    [['','默认'],['1','斜体'],['0','正常']].forEach(([v,t])=>{ const o=document.createElement('option'); o.value=v; o.textContent=t; isel.appendChild(o); });
+    isel.value=('font_italic' in cur)?(cur.font_italic?'1':'0'):'';
+    isel.onchange=()=>{ ensure(key); if(isel.value==='') delete lcdFontItems[key].font_italic; else lcdFontItems[key].font_italic=(isel.value==='1'); clean(key); lcdFormDirty=true; drawLcd(); };
+    row.appendChild(isel);
     wrap.appendChild(row);
   });
 }
@@ -2503,10 +2834,12 @@ function updateLcdFieldVisibility(){
   const mf=$('lcd-media-field'), mff=$('lcd-media-fit-field'), fsf=$('lcd-font-scale-field');
   const gcf=$('lcd-gauge-count-field'), grf=$('lcd-gauge-rows-field');
   const tf=$('lcd-text-field'), itf=$('lcd-info-title-field'), mtf=$('lcd-monitor-title-field');
-  const iif=$('lcd-info-items-field'), taf=$('lcd-text-align-field');
+  const iif=$('lcd-info-items-field'), taf=$('lcd-text-align-field'), tff=$('lcd-text-font-field');
+  const thf=$('lcd-theme-field');
   if(mf) mf.style.display=isMedia?'':'none';
   if(mff) mff.style.display=isMedia?'':'none';
   if(fsf) fsf.style.display=(lcdContent==='off'||lcdContent==='rainbow')?'none':'';
+  if(thf) thf.style.display=(lcdContent==='rainbow')?'none':'';
   if(gcf) gcf.style.display=showGauge?'':'none';
   if(grf) grf.style.display=showGauge?'':'none';
   const showText=isText||isInfo||isMonitor||isMedia||isClock;
@@ -2515,6 +2848,10 @@ function updateLcdFieldVisibility(){
   if(mtf) mtf.style.display=isMonitor?'':'none';
   if(iif) iif.style.display=(isClock||isInfo||isMonitor||isMedia)?'':'none';
   if(taf) taf.style.display=showText?'':'none';
+  const mediaOverlay=isMedia && (lcdMediaItems||[]).includes('overlay');
+  const showFontField=isText||isClock||isInfo||isMonitor||showGauge||mediaOverlay;
+  if(tff) tff.style.display=showFontField?'':'none';
+  lcdEnsureFontOptions();
   const txt=$('lcd-text');
   const longText=isText||isMedia;
   if(txt){
@@ -2535,6 +2872,8 @@ function updateLcdFieldVisibility(){
     if($('lcd-media-hint')) $('lcd-media-hint').textContent=hint;
   }
   renderLcdInfoItems();
+  renderLcdFontRows();
+  renderLcdMonitorList();
 }
 /* ---- 波浪模式多颜色顺序 ---- */
 function waveNormalizeColor(v){
@@ -3894,11 +4233,18 @@ async function submitLcd(){
   const payload={device:$('lcd-dev').value,content:lcdContent,text:$('lcd-text').value,
     brightness:+$('lcd-bright').value,fps:+$('lcd-fps').value,rotation:+$('lcd-rot').value,
     font_scale:+($('lcd-font-scale')&&$('lcd-font-scale').value||100),
+    font_family:($('lcd-font-family')&&$('lcd-font-family').value)||'',
+    font_bold:$('lcd-font-bold')?!!$('lcd-font-bold').checked:true,
+    font_italic:$('lcd-font-italic')?!!$('lcd-font-italic').checked:false,
+    font_items:lcdFontItems||{},
+    info_devices:lcdInfoDevices||{},
+    monitor_devices:lcdMonitorDevices||{},
     timeout:+$('lcd-timeout').value,theme_color:lcdFormThemeValue(),
     gauge_count:lcdGauges.length,
     gauge_sources:lcdGauges.map(g=>g.source||'manual'),
     gauge_values:lcdGauges.map(g=>Math.max(0,Math.min(100,+g.value||0))),
-    gauge_fan_ids:lcdGauges.map(g=>g.fan||''),
+    gauge_fan_ids:lcdGauges.map(g=>((g.source||'manual')==='fan_rpm'?(g.device||g.fan||''):'')),
+    gauge_devices:lcdGauges.map(g=>g.device||((g.source||'manual')==='fan_rpm'?(g.fan||''):'')),
     gauge:Math.max(0,Math.min(100,+g0.value||0)),
     gauge_source:g0.source||'manual',
     media_path:($('lcd-media-path')&&$('lcd-media-path').value||'').trim(),
@@ -3962,6 +4308,19 @@ async function uploadLcdMedia(input){
   finally{ input.value=''; }
 }
 function toggleAuto(){ act('autostart', {enable: !(S && S.autostart.enabled)}); }
+function renderAutoAdminSetting(){
+  if(!S) return;
+  const cfg = S.auto_admin || {enabled:false, elevated:false};
+  const on = !!cfg.enabled;
+  const elevated = !!cfg.elevated;
+  const sw = $('admin-switch'), txt = $('admin-text'), st = $('admin-state');
+  if(sw) sw.classList.toggle('on', on);
+  if(txt) txt.textContent = on ? (elevated ? '已开启（当前已以管理员身份运行）' : '已开启（下次启动自动请求管理员权限）') : '已关闭';
+  if(st) st.textContent = elevated ? '管理员权限' : (on ? '普通权限（下次启动自动请求提权）' : '普通权限');
+}
+function toggleAutoAdmin(){
+  act('auto_admin', {enable: !(S && S.auto_admin && S.auto_admin.enabled)});
+}
 const FEATURE_CATEGORY = {rgb:'rgb', fan:'fan', lcd:'lcd', gpu:'gpu_overclock'};
 const FEATURE_VIEW_ALIASES = {
   rgb: ['rgb'],
@@ -4133,9 +4492,10 @@ function renderTaskbarSetting(){
   if(boldSw) boldSw.classList.toggle('on', !!font.bold);
   if(italicSw) italicSw.classList.toggle('on', !!font.italic);
   const rcSw = $('taskbar-right-click'), rcDesc = $('taskbar-right-click-desc');
+  // 开关名称「关闭右键菜单」：开启 = 不弹出本程序监控菜单（right_click_passthrough 为 true）
   const rcOn = tb.right_click_passthrough !== false;
   if(rcSw) rcSw.classList.toggle('on', rcOn);
-  if(rcDesc) rcDesc.textContent = rcOn ? '已开启（右键直接弹出任务栏菜单）' : '已关闭（右键弹出监控菜单）';
+  if(rcDesc) rcDesc.textContent = rcOn ? '已开启（不能右键打开监控菜单，右键直接交给任务栏）' : '已关闭（右键可打开监控菜单）';
   const iconSel = $('taskbar-icon-metric');
   if(iconSel){
     const metrics = tb.icon_metrics || [];
@@ -4186,6 +4546,7 @@ function toggleTaskbarFont(kind){
 }
 function resetTaskbarFont(){ act('taskbar_font', {family:'Microsoft YaHei UI', size:14, bold:false, italic:false}); }
 function toggleTaskbarRightClick(){
+  // 当前「关闭右键菜单」开关状态 = right_click_passthrough；切换后取反
   const on = !(S && S.taskbar_monitor && S.taskbar_monitor.right_click_passthrough === false);
   act('taskbar_right_click', {enable: !on});
 }
@@ -4618,23 +4979,29 @@ function drawLcdMediaOverlay(ctx,w,h,st,theme,b){
   if(!(lcdMediaItems||[]).includes('overlay')) return;
   const raw=lcdExpandVars(($('lcd-text')&&$('lcd-text').value||'').trim(), st).trim();
   if(!raw) return;
-  const cjk=/[^\x00-\x7f]/.test(raw);
-  const family=cjk?'"Microsoft YaHei",Consolas,monospace':'Consolas,monospace';
   const fscale=lcdFontScale();
-  let size=Math.max(9,Math.trunc(Math.max(10,Math.trunc(h*0.075))*fscale));
-  let lines=[], step=0;
-  while(size>=9){
-    ctx.font=`bold ${size}px ${family}`;
-    lines=wrapCanvasText(ctx,raw,w*0.86).slice(0,3);
-    step=Math.max(10,Math.trunc(size*1.3));
-    if(lines.length*step<=h*0.34) break;
-    size-=2;
-  }
-  size=Math.max(9,size);
-  ctx.font=`bold ${size}px ${family}`;
-  lines=wrapCanvasText(ctx,raw,w*0.86).slice(0,3);
-  step=Math.max(10,Math.trunc(size*1.3));
-  const blockH=step*lines.length;
+  const basePx=Math.max(10,Math.trunc(h*0.075));
+  const tplLines=raw.split(/\r?\n/).slice(0,12);
+  if(!tplLines.length) tplLines.push('');
+  const styles=tplLines.map((tline,i)=>{
+    const st=lcdLineFont('media_line_'+(i+1), tline, true, false);
+    return {tline, st, start:Math.max(9,Math.trunc(basePx*fscale*st.pct))};
+  });
+  const build=(shrink)=>{
+    const out=[]; let totalH=0;
+    styles.forEach(({tline,st,start})=>{
+      const size=Math.max(9,Math.trunc(start*shrink));
+      ctx.font=st.css(size);
+      const wrapped=tline?wrapCanvasText(ctx,tline,w*0.86):[''];
+      const step=Math.max(10,Math.trunc(size*1.3));
+      wrapped.forEach(ln=>{ out.push({ln,font:st.css(size),step}); totalH+=step; });
+    });
+    const lines=out.slice(0,3);
+    return {lines, blockH:lines.reduce((s,l)=>s+l.step,0)};
+  };
+  let shrink=1, built=build(shrink);
+  while(shrink>0.3 && built.blockH>h*0.34){ shrink-=0.05; built=build(shrink); }
+  const lines=built.lines, blockH=built.blockH;
   const padY=Math.max(4,Math.trunc(h*0.02));
   const top=Math.max(0, h-padY-blockH);
   ctx.save();
@@ -4645,7 +5012,8 @@ function drawLcdMediaOverlay(ctx,w,h,st,theme,b){
   const mx=Math.max(6,w*0.07);
   ctx.textAlign=align; ctx.textBaseline='middle'; ctx.fillStyle=theme;
   const tx=align==='left'?mx:(align==='right'?w-mx:w/2);
-  lines.forEach((ln,i)=>ctx.fillText(ln,tx,top+step*(i+0.5)));
+  let oy=top;
+  lines.forEach(l=>{ ctx.font=l.font; ctx.fillText(l.ln,tx,oy+l.step/2); oy+=l.step; });
   ctx.restore();
 }
 let lcdLiveStats = null;
@@ -4662,6 +5030,19 @@ function lcdTelemetry(){
   const t=Object.assign({}, base, lcdLiveStats||{});
   const num=(v,d)=>{const n=+v; return (v===null||v===undefined||isNaN(n))?d:n;};
   const opt=v=>(v===null||v===undefined||isNaN(+v))?null:+v;
+  const gpus=(Array.isArray(t.gpu_devices)?t.gpu_devices:[]).filter(d=>d&&typeof d==='object').map((d,i)=>({
+    id:String(d.id||('gpu:'+i)),
+    index:num(d.index,i),
+    name:String(d.name||('GPU '+(num(d.index,i)+1))),
+    temp:opt(d.temp), usage:opt(d.usage),
+    mem_used:opt(d.mem_used), mem_total:opt(d.mem_total), fan:opt(d.fan)
+  }));
+  const memMods=(Array.isArray(t.mem_modules)?t.mem_modules:[]).filter(m=>m&&typeof m==='object').map((m,i)=>({
+    id:String(m.id||('mem:'+i)),
+    index:num(m.index,i+1),
+    address:String(m.address||''),
+    temp:opt(m.temp)
+  }));
   return {
     cpu_temp:opt(t.cpu_temp), gpu_temp:opt(t.gpu_temp),
     cpu_usage:Math.max(0,Math.min(100,num(t.cpu_usage ?? t.cpu_percent,0))),
@@ -4669,8 +5050,12 @@ function lcdTelemetry(){
     mem_percent:Math.max(0,Math.min(100,num(t.mem_percent,0))),
     mem_used_gb:num(t.mem_used_gb,0),
     mem_total_gb:num(t.mem_total_gb,0),
+    mem_temp:opt(t.mem_temp),
+    mem_modules:memMods,
     fan_rpm:opt(t.fan_rpm),
     fan_rpms:(t.fan_rpms && typeof t.fan_rpms==='object')?t.fan_rpms:{},
+    gpu_devices:gpus,
+    gpu_fan:opt(t.gpu_fan),
     gpu_mem_used:t.gpu_mem_used, gpu_mem_total:t.gpu_mem_total
   };
 }
@@ -4789,10 +5174,10 @@ function lcdDim(color,f){
   }
   return `rgb(${rgb.map(c=>Math.max(0,Math.min(255,Math.trunc(c*f)))).join(',')})`;
 }
-function lcdFitFont(ctx,texts,maxW,start,family,minSize=8,bold=true){
+function lcdFitFont(ctx,texts,maxW,start,family,minSize=8,bold=true,italic=false){
   let fs=Math.max(minSize,Math.trunc(start));
   const list=Array.isArray(texts)?texts:[texts];
-  const apply=()=>{ ctx.font=`${bold?'bold ':''}${fs}px ${family}`; };
+  const apply=()=>{ ctx.font=`${italic?'italic ':''}${bold?'bold ':''}${fs}px ${family}`; };
   while(fs>minSize){
     apply();
     if(Math.max(...list.map(t=>ctx.measureText(String(t)).width))<=maxW) return fs;
@@ -4805,17 +5190,179 @@ function lcdFontScale(){
   const pct=isNaN(raw)?100:raw;
   return Math.max(0.5, Math.min(2, pct/100));
 }
-function lcdGaugeMetricFor(src, manual, st, fanId){
+function lcdFanRpmValue(st, fanId){
+  if(fanId){
+    const m=(st.fan_rpms&&typeof st.fan_rpms==='object')?st.fan_rpms[fanId]:undefined;
+    return (m===null||m===undefined||isNaN(+m))?null:+m;
+  }
+  return (st.fan_rpm===null||st.fan_rpm===undefined||isNaN(+st.fan_rpm))?null:+st.fan_rpm;
+}
+function lcdGpuFor(st, deviceId){
+  const devs=(st&&Array.isArray(st.gpu_devices))?st.gpu_devices:[];
+  if(!devs.length){
+    return {id:'gpu:0', index:0, name:'GPU 1', temp:st?st.gpu_temp:null, usage:st?st.gpu_usage:null};
+  }
+  const token=String(deviceId||'').trim().toLowerCase();
+  if(token && !['avg','all','auto'].includes(token)){
+    let numtok=token;
+    if(token.startsWith('gpu:')) numtok=token.slice(4);
+    else if(token.startsWith('gpu')) numtok=token.slice(3);
+    for(let i=0;i<devs.length;i++){
+      const d=devs[i];
+      if(String(d.id||'').toLowerCase()===token) return d;
+      if(String(d.index)===numtok || String(i)===numtok) return d;
+    }
+  }
+  return devs[0];
+}
+function lcdGpuTag(dev){
+  const idx=(dev && dev.index!==undefined && !isNaN(+dev.index))?+dev.index:0;
+  return idx>0?('GPU '+(idx+1)):'GPU';
+}
+function lcdMemModuleFor(st, deviceId){
+  const mods=(st&&Array.isArray(st.mem_modules))?st.mem_modules:[];
+  const token=String(deviceId||'').trim().toLowerCase();
+  if(token && !['avg','all','auto'].includes(token)){
+    for(let i=0;i<mods.length;i++){
+      const m=mods[i];
+      if(String(m.id||'').toLowerCase()===token || String(m.index)===token || String(i)===token) return {mod:m, idx:i};
+    }
+  }
+  return {mod:null, idx:null};
+}
+function lcdMemAvgTemp(st){
+  if(st && st.mem_temp!==null && st.mem_temp!==undefined && !isNaN(+st.mem_temp)) return +st.mem_temp;
+  const mods=(st&&Array.isArray(st.mem_modules))?st.mem_modules:[];
+  const vals=mods.map(m=>m&&m.temp).filter(v=>v!==null&&v!==undefined&&!isNaN(+v));
+  if(!vals.length) return null;
+  return Math.round(vals.reduce((a,b)=>a+ +b,0)/vals.length*10)/10;
+}
+function lcdMonitorMetric(source, st, manual=50, deviceId=''){
+  const src=String(source||'').trim().toLowerCase();
+  const num=v=>(v===null||v===undefined||isNaN(+v))?0:+v;
+  const fmtTemp=v=>(v===null||v===undefined||isNaN(+v))?'--°C':Math.round(+v)+'°C';
+  const fanMax=3000;
+  const dev=String(deviceId||'').trim();
+  if(src==='cpu'){
+    const u=num(st.cpu_usage), t=fmtTemp(st.cpu_temp), val=Math.round(u)+'%';
+    return {label:'CPU', value:val, sub:t, pct:u, text:'CPU '+t+'  '+val, group:'cpu'};
+  }
+  if(src==='gpu'){
+    const g=lcdGpuFor(st, dev);
+    const u=(g&&g.usage!==null&&g.usage!==undefined)?num(g.usage):num(st.gpu_usage);
+    const rawT=(g&&g.temp!==null&&g.temp!==undefined)?g.temp:st.gpu_temp;
+    const tag=lcdGpuTag(g), t=fmtTemp(rawT), val=Math.round(u)+'%';
+    return {label:tag, value:val, sub:t, pct:u, text:tag+' '+t+'  '+val, group:'gpu'};
+  }
+  if(src==='ram'){
+    const p=num(st.mem_percent);
+    const usedTxt=(+st.mem_total_gb)?((+st.mem_used_gb).toFixed(1)+'/'+(+st.mem_total_gb).toFixed(1)+'G'):'';
+    const hit=lcdMemModuleFor(st, dev);
+    let label='RAM', rawT=null;
+    if(hit.mod){
+      rawT=hit.mod.temp;
+      const mi=(hit.mod.index!==undefined&&!isNaN(+hit.mod.index))?+hit.mod.index:((hit.idx||0)+1);
+      label='RAM '+mi;
+    }else{
+      rawT=lcdMemAvgTemp(st);
+    }
+    const val=Math.round(p)+'%';
+    if(rawT!==null && rawT!==undefined && !isNaN(+rawT)){
+      const tempTxt=fmtTemp(rawT);
+      const sub=usedTxt?(usedTxt+' · '+tempTxt):tempTxt;
+      return {label, value:val, sub, pct:p, text:label+' '+val+(usedTxt?'  '+usedTxt:'')+'  '+tempTxt, group:'ram'};
+    }
+    return {label:'RAM', value:val, sub:usedTxt, pct:p, text:'RAM '+val+(usedTxt?'  '+usedTxt:''), group:'ram'};
+  }
+  if(src==='fan'){
+    const rpm=lcdFanRpmValue(st, dev);
+    const shown=(rpm===null)?'--':String(Math.round(rpm));
+    const pct=(rpm===null)?0:Math.max(0,Math.min(100,rpm*100/fanMax));
+    return {label:'FAN', value:shown+' RPM', sub:'', pct, text:'FAN '+shown+' RPM', group:'fan'};
+  }
+  if(src==='cpu_temp'){
+    const shown=fmtTemp(st.cpu_temp);
+    return {label:'CPU TEMP', value:shown, sub:'', pct:Math.max(0,Math.min(100,num(st.cpu_temp))), text:'CPU TEMP '+shown, group:'cpu'};
+  }
+  if(src==='gpu_temp'){
+    const g=lcdGpuFor(st, dev);
+    const rawT=(g&&g.temp!==null&&g.temp!==undefined)?g.temp:st.gpu_temp;
+    const tag=lcdGpuTag(g);
+    const label=(tag!=='GPU')?(tag+' TEMP'):'GPU TEMP';
+    const shown=fmtTemp(rawT);
+    return {label, value:shown, sub:'', pct:Math.max(0,Math.min(100,num(rawT))), text:label+' '+shown, group:'gpu'};
+  }
+  if(src==='cpu_usage'){
+    const v=num(st.cpu_usage), val=Math.round(v)+'%';
+    return {label:'CPU LOAD', value:val, sub:'', pct:v, text:'CPU LOAD '+val, group:'cpu'};
+  }
+  if(src==='gpu_usage'){
+    const g=lcdGpuFor(st, dev);
+    const v=(g&&g.usage!==null&&g.usage!==undefined)?num(g.usage):num(st.gpu_usage);
+    const tag=lcdGpuTag(g);
+    const label=(tag!=='GPU')?(tag+' LOAD'):'GPU LOAD';
+    const val=Math.round(v)+'%';
+    return {label, value:val, sub:'', pct:v, text:label+' '+val, group:'gpu'};
+  }
+  if(src==='ram_usage'){
+    const p=num(st.mem_percent);
+    const sub=(+st.mem_total_gb)?((+st.mem_used_gb).toFixed(1)+'/'+(+st.mem_total_gb).toFixed(1)+'G'):'';
+    const val=Math.round(p)+'%';
+    return {label:'RAM USED', value:val, sub, pct:p, text:'RAM USED '+val, group:'ram'};
+  }
+  if(src==='ram_temp' || src==='mem_temp'){
+    const hit=lcdMemModuleFor(st, dev);
+    if(hit.mod){
+      const rawT=hit.mod.temp;
+      const idx=(hit.mod.index!==undefined&&!isNaN(+hit.mod.index))?+hit.mod.index:((hit.idx||0)+1);
+      const label='RAM '+idx+' TEMP';
+      const shown=fmtTemp(rawT);
+      return {label, value:shown, sub:'', pct:Math.max(0,Math.min(100,num(rawT))), text:label+' '+shown, group:'ram'};
+    }
+    const rawT=lcdMemAvgTemp(st);
+    const shown=fmtTemp(rawT);
+    return {label:'RAM TEMP', value:shown, sub:'', pct:Math.max(0,Math.min(100,num(rawT))), text:'RAM TEMP '+shown, group:'ram'};
+  }
+  if(src==='fan_rpm'){
+    const rpm=lcdFanRpmValue(st, dev);
+    const v=(rpm===null)?0:rpm, val=Math.round(v)+' RPM';
+    return {label:'FAN RPM', value:val, sub:'', pct:Math.max(0,Math.min(100,v*100/fanMax)), text:'FAN RPM '+val, group:'fan'};
+  }
+  const v=Math.max(0,Math.min(100,num(manual))), val=Math.round(v)+'%';
+  return {label:'LOAD', value:val, sub:'', pct:v, text:'LOAD '+val, group:'cpu'};
+}
+function lcdGaugeMetricFor(src, manual, st, deviceId){
   const f=v=>(v===null||v===undefined||isNaN(+v))?0:+v;
+  const dev=String(deviceId||'').trim();
   if(src==='cpu_temp') return {v:f(st.cpu_temp), max:100, label:'CPU TEMP', display:fmtT(st.cpu_temp)};
-  if(src==='gpu_temp') return {v:f(st.gpu_temp), max:100, label:'GPU TEMP', display:fmtT(st.gpu_temp)};
+  if(src==='gpu_temp'){
+    const g=lcdGpuFor(st, dev);
+    const rawT=(g&&g.temp!==null&&g.temp!==undefined)?g.temp:st.gpu_temp;
+    const tag=lcdGpuTag(g);
+    return {v:f(rawT), max:100, label:(tag!=='GPU'?(tag+' TEMP'):'GPU TEMP'), display:fmtT(rawT)};
+  }
   if(src==='cpu_usage') return {v:f(st.cpu_usage), max:100, label:'CPU LOAD', display:Math.round(f(st.cpu_usage))+'%'};
-  if(src==='gpu_usage') return {v:f(st.gpu_usage), max:100, label:'GPU LOAD', display:Math.round(f(st.gpu_usage))+'%'};
+  if(src==='gpu_usage'){
+    const g=lcdGpuFor(st, dev);
+    const rawU=(g&&g.usage!==null&&g.usage!==undefined)?g.usage:st.gpu_usage;
+    const tag=lcdGpuTag(g);
+    return {v:f(rawU), max:100, label:(tag!=='GPU'?(tag+' LOAD'):'GPU LOAD'), display:Math.round(f(rawU))+'%'};
+  }
   if(src==='ram_usage') return {v:f(st.mem_percent), max:100, label:'RAM USED', display:Math.round(f(st.mem_percent))+'%'};
+  if(src==='ram_temp' || src==='mem_temp'){
+    const hit=lcdMemModuleFor(st, dev);
+    if(hit.mod){
+      const rawT=hit.mod.temp;
+      const idx=(hit.mod.index!==undefined&&!isNaN(+hit.mod.index))?+hit.mod.index:((hit.idx||0)+1);
+      return {v:f(rawT), max:100, label:'RAM '+idx+' TEMP', display:fmtT(rawT)};
+    }
+    const rawT=lcdMemAvgTemp(st);
+    return {v:f(rawT), max:100, label:'RAM TEMP', display:fmtT(rawT)};
+  }
   if(src==='fan_rpm'){
     let v;
-    if(fanId){
-      const rpm=(st.fan_rpms&&typeof st.fan_rpms==='object')?st.fan_rpms[fanId]:undefined;
+    if(dev){
+      const rpm=(st.fan_rpms&&typeof st.fan_rpms==='object')?st.fan_rpms[dev]:undefined;
       v=(rpm===null||rpm===undefined||isNaN(+rpm))?0:+rpm;
     }else v=f(st.fan_rpm);
     return {v, max:3000, label:'FAN RPM', display:Math.round(v)+' RPM'};
@@ -4825,8 +5372,12 @@ function lcdGaugeMetricFor(src, manual, st, fanId){
 }
 function lcdGaugeList(){
   const st=lcdTelemetry();
-  const list=(lcdGauges&&lcdGauges.length)?lcdGauges:[{source:'manual',value:50,fan:''}];
-  return list.map(g=>lcdGaugeMetricFor((g&&g.source)||'manual', (g&&g.value)!==undefined?g.value:50, st, (g&&g.fan)||''));
+  const list=(lcdGauges&&lcdGauges.length)?lcdGauges:[{source:'manual',value:50,fan:'',device:''}];
+  return list.map(g=>{
+    const src=(g&&g.source)||'manual';
+    const dev=(g&&g.device)||((src==='fan_rpm')?((g&&g.fan)||''):'');
+    return lcdGaugeMetricFor(src, (g&&g.value)!==undefined?g.value:50, st, dev);
+  });
 }
 function lcdRoundRect(ctx,x,y,w,h,r){
   if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(x,y,w,h,r); }
@@ -4858,7 +5409,8 @@ function drawLcd(){
   const followTheme=lcdIsFollowTheme(rawTheme);
   const followInfo=followTheme?lcdFollowRgbInfo():null;
   const rainbowTheme=(!followTheme && lcdIsRainbowTheme(rawTheme)) || !!(followInfo && followInfo.rainbow);
-  const theme=followTheme?(followInfo.rainbow?lcdThemeRgbString(0):followInfo.color):(rainbowTheme?lcdThemeRgbString(0):rawTheme);
+  const rainbowTint=rainbowTheme && ['clock','system_info','system_monitor','text','gauge'].includes(lcdContent);
+  const theme=rainbowTint?'#ffffff':(followTheme?(followInfo.rainbow?lcdThemeRgbString(0):followInfo.color):(rainbowTheme?lcdThemeRgbString(0):rawTheme));
   const b=Math.max(0,Math.min(1,+((($('lcd-bright')&&$('lcd-bright').value)||60))/100));
   const st=lcdTelemetry();
   const fscale=lcdFontScale();
@@ -4924,28 +5476,31 @@ function drawLcd(){
     const rows=[];
     if(items.includes('time')){
       const base=Math.trunc(h*(itemCount<=2?0.30:0.24));
-      const fs=lcdFitFont(ctx,timeStr,w*0.80,Math.max(8,Math.trunc(base*fscale)),mono,8,true);
-      rows.push({lines:[timeStr], lineH:fs*1.15, color:theme, font:`bold ${fs}px ${mono}`});
+      const tst=lcdLineFont('clock_time',timeStr,true,false);
+      const fs=lcdFitFont(ctx,timeStr,w*0.80,Math.max(8,Math.trunc(base*fscale*tst.pct)),tst.family,8,tst.bold,tst.italic);
+      rows.push({lines:[timeStr], lineH:fs*1.15, color:theme, font:tst.css(fs)});
     }
     if(items.includes('date')){
       const base=Math.trunc(h*0.105);
-      const fs=lcdFitFont(ctx,dateStr,w*0.58,Math.max(8,Math.trunc(base*fscale)),mono,8,false);
-      rows.push({lines:[dateStr], lineH:fs*1.5, color:lcdDim(theme,0.85), font:`${fs}px ${mono}`});
+      const dst=lcdLineFont('clock_date',dateStr,false,false);
+      const fs=lcdFitFont(ctx,dateStr,w*0.58,Math.max(8,Math.trunc(base*fscale*dst.pct)),dst.family,8,dst.bold,dst.italic);
+      rows.push({lines:[dateStr], lineH:fs*1.5, color:lcdDim(theme,0.85), font:dst.css(fs)});
     }
     if(items.includes('weekday')){
       const base=Math.max(9,Math.trunc(h*0.05));
-      const fs=lcdFitFont(ctx,weekdayText,w*0.60,Math.max(8,Math.trunc(base*fscale)),mono,8,false);
-      rows.push({lines:[weekdayText], lineH:fs*1.5, color:lcdDim(theme,0.55), font:`${fs}px ${mono}`});
+      const wst=lcdLineFont('clock_weekday',weekdayText,false,false);
+      const fs=lcdFitFont(ctx,weekdayText,w*0.60,Math.max(8,Math.trunc(base*fscale*wst.pct)),wst.family,8,wst.bold,wst.italic);
+      rows.push({lines:[weekdayText], lineH:fs*1.5, color:lcdDim(theme,0.55), font:wst.css(fs)});
     }
     if(items.includes('custom') && customRaw){
-      const cjk=/[^\x00-\x7f]/.test(customRaw);
-      const family=cjk?'"Microsoft YaHei",Consolas,monospace':mono;
+      const cst=lcdLineFont('clock_custom',customRaw,true,false);
+      const family=cst.family;
       const longest=customRaw.split(/\r?\n/).reduce((a,b)=>b.length>a.length?b:a, customRaw);
       const base=Math.max(10,Math.trunc(h*0.085));
-      const fs=lcdFitFont(ctx,longest,w*0.84,Math.max(8,Math.trunc(base*fscale)),family,8,true);
-      ctx.font=`bold ${fs}px ${family}`;
+      const fs=lcdFitFont(ctx,longest,w*0.84,Math.max(8,Math.trunc(base*fscale*cst.pct)),family,8,cst.bold,cst.italic);
+      ctx.font=cst.css(fs);
       const lines=wrapCanvasText(ctx,customRaw,w*0.84).slice(0,4);
-      rows.push({lines, lineH:fs*1.28, color:theme, font:`bold ${fs}px ${family}`});
+      rows.push({lines, lineH:fs*1.28, color:theme, font:cst.css(fs)});
     }
     if(rows.length){
       let gap=rows.length>1?h*0.035*fscale:0;
@@ -4970,28 +5525,39 @@ function drawLcd(){
     const titleRaw=(($('lcd-info-title')&&$('lcd-info-title').value)||'MXDEX SYSTEM').trim();
     const items=lcdInfoItems||[];
     const lines=[];
-    if(items.includes('title') && titleRaw) lines.push({t:lcdExpandVars(titleRaw,st).trim(), c:lcdDim(theme,0.85)});
-    if(items.includes('cpu')) lines.push({t:`CPU ${fmtT(st.cpu_temp)}  ${Math.round(st.cpu_usage)}%`, c:theme});
-    if(items.includes('gpu')) lines.push({t:`GPU ${fmtT(st.gpu_temp)}  ${Math.round(st.gpu_usage)}%`, c:theme});
-    if(items.includes('ram')){
-      let r=`RAM ${Math.round(st.mem_percent)}%`;
-      if(st.mem_total_gb) r+=`  ${(+st.mem_used_gb).toFixed(1)}/${(+st.mem_total_gb).toFixed(1)}G`;
-      lines.push({t:r, c:theme});
-    }
-    if(items.includes('fan')) lines.push({t:`FAN ${fmtFan(st.fan_rpm)} RPM`, c:theme});
-    if(items.includes('custom') && rawTpl) lines.push({t:lcdExpandVars(rawTpl,st).trim().toUpperCase().slice(0,22), c:theme});
+    const metricSet=['cpu','gpu','ram','fan'];
+    items.forEach(key=>{
+      if(key==='title'){
+        if(titleRaw) lines.push({t:lcdExpandVars(titleRaw,st).trim(), c:lcdDim(theme,0.85), key:'info_title'});
+      }else if(metricSet.includes(key)){
+        const dev=(lcdInfoDevices&&lcdInfoDevices[key])||'';
+        const m=lcdMonitorMetric(key,st,50,dev);
+        lines.push({t:m.text, c:theme, key:'info_'+key});
+      }else if(key==='custom'){
+        if(rawTpl) lines.push({t:lcdExpandVars(rawTpl,st).trim().toUpperCase().slice(0,22), c:theme, key:'info_custom'});
+      }
+    });
     if(lines.length){
-      const texts=lines.map(x=>x.t);
-      const baseSize=Math.trunc(h*0.105);
-      lcdFitFont(ctx,texts,w*0.86,Math.max(8,Math.trunc(baseSize*fscale)),mono,8,true);
-      let step=Math.max(1,Math.trunc(Math.trunc(h*0.155)*fscale));
-      if(texts.length>1 && (texts.length-1)*step>h*0.78) step=Math.max(1,Math.trunc(h*0.78/(texts.length-1)));
-      const y0=h/2-(texts.length-1)*step/2;
+      const baseSize=Math.max(8,Math.trunc(Math.trunc(h*0.105)*fscale));
+      const stepBase=Math.max(1,Math.trunc(Math.trunc(h*0.155)*fscale));
+      const prepared=lines.map(ln=>{
+        const st=lcdLineFont(ln.key,ln.t,true,false);
+        const start=Math.max(8,Math.trunc(baseSize*st.pct));
+        const fs=lcdFitFont(ctx,ln.t,w*0.86,start,st.family,8,st.bold,st.italic);
+        return {t:ln.t, c:ln.c, font:st.css(fs), step:Math.max(1,Math.trunc(stepBase*st.pct))};
+      });
+      let total=prepared.reduce((s,x)=>s+x.step,0);
+      if(prepared.length>1 && total>h*0.78){
+        const factor=(h*0.78)/total;
+        prepared.forEach(x=>{ x.step=Math.max(1,Math.trunc(x.step*factor)); });
+        total=prepared.reduce((s,x)=>s+x.step,0);
+      }
+      let y=h/2-total/2;
       const align=($('lcd-text-align')&&$('lcd-text-align').value)||'center';
       const mx=Math.max(6,w*0.08);
-      ctx.textAlign=align;
+      ctx.textAlign=align; ctx.textBaseline='middle';
       const tx=align==='left'?mx:(align==='right'?w-mx:w/2);
-      lines.forEach((ln,i)=>{ ctx.fillStyle=ln.c; ctx.fillText(ln.t,tx,y0+i*step); });
+      prepared.forEach(ln=>{ ctx.font=ln.font; ctx.fillStyle=ln.c; ctx.fillText(ln.t,tx,y+ln.step/2); y+=ln.step; });
     }
   }else if(lcdContent==='system_monitor'){
     const items=lcdMonitorItems||[];
@@ -4999,29 +5565,44 @@ function drawLcd(){
     const mx=Math.max(10,Math.trunc(w*0.065)), top=Math.max(10,Math.trunc(h*0.07));
     const bottom=h-Math.max(8,Math.trunc(h*0.055));
     const baseTitle=Math.max(10,Math.trunc(Math.min(w,h)*0.050));
-    const titleSize=Math.max(8,Math.trunc(baseTitle*fscale));
     let headerH=0;
     if(showTitle||showTime){
-      headerH=titleSize+Math.max(6,Math.trunc(h*0.028*fscale));
       const titleText=lcdExpandVars((($('lcd-monitor-title')&&$('lcd-monitor-title').value)||'SYSTEM MONITOR').trim(),st).trim();
-      ctx.textBaseline='top';
+      let titleFont=null, timeFont=null, headPx=0;
       if(showTitle && titleText){
-        ctx.font=`bold ${titleSize}px ${mono}`; ctx.fillStyle=lcdDim(theme,0.9); ctx.textAlign='left'; ctx.fillText(titleText,mx,top);
+        const tst=lcdLineFont('mon_title',titleText,true,false);
+        const tpx=Math.max(8,Math.trunc(baseTitle*fscale*tst.pct));
+        titleFont=tst.css(tpx); headPx=Math.max(headPx,tpx);
       }
       if(showTime){
-        ctx.font=`bold ${titleSize}px ${mono}`; ctx.fillStyle=theme; ctx.textAlign='right'; ctx.fillText(timeStr,w-mx,top);
+        const sst=lcdLineFont('mon_time',timeStr,true,false);
+        const spx=Math.max(8,Math.trunc(baseTitle*fscale*sst.pct));
+        timeFont=sst.css(spx); headPx=Math.max(headPx,spx);
+      }
+      headerH=headPx+Math.max(6,Math.trunc(h*0.028*fscale));
+      ctx.textBaseline='top';
+      if(titleFont){
+        ctx.font=titleFont; ctx.fillStyle=lcdDim(theme,0.9); ctx.textAlign='left'; ctx.fillText(titleText,mx,top);
+      }
+      if(timeFont){
+        ctx.font=timeFont; ctx.fillStyle=theme; ctx.textAlign='right'; ctx.fillText(timeStr,w-mx,top);
       }
     }
-    const footerH=showFan?Math.max(14,Math.trunc(h*0.075*fscale)):0;
+    const fanSt=lcdLineFont('mon_fan','FAN RPM',false,false);
+    const fanDev=(lcdMonitorDevices&&lcdMonitorDevices['fan'])||'';
+    const fanMetric=lcdMonitorMetric('fan',st,50,fanDev);
+    const metricItems=items.filter(k=>['cpu','gpu','ram','fan'].includes(k));
+    const fanIsFooter=!!(showFan && metricItems.length && metricItems[metricItems.length-1]==='fan');
+    const footerH=fanIsFooter?Math.max(14,Math.trunc(h*0.075*fscale*fanSt.pct)):0;
     const customRaw=lcdExpandVars(($('lcd-text')&&$('lcd-text').value||'').trim(),st).trim();
     let customLines=[], customFont='', customStep=0;
     if(items.includes('custom') && customRaw){
-      const cjk=/[^\x00-\x7f]/.test(customRaw);
-      const family=cjk?'"Microsoft YaHei",Consolas,monospace':mono;
+      const cst=lcdLineFont('mon_custom',customRaw,true,false);
+      const family=cst.family;
       const longest=customRaw.split(/\r?\n/).reduce((a,b)=>b.length>a.length?b:a, customRaw);
       const cbase=Math.max(9,Math.trunc(h*0.06));
-      const cfs=lcdFitFont(ctx,longest,w*0.84,Math.max(8,Math.trunc(cbase*fscale)),family,8,true);
-      customFont=`bold ${cfs}px ${family}`;
+      const cfs=lcdFitFont(ctx,longest,w*0.84,Math.max(8,Math.trunc(cbase*fscale*cst.pct)),family,8,cst.bold,cst.italic);
+      customFont=cst.css(cfs);
       ctx.font=customFont;
       customLines=wrapCanvasText(ctx,customRaw,w*0.84).slice(0,2);
       customStep=Math.max(10,Math.trunc(cfs*1.32));
@@ -5029,9 +5610,15 @@ function drawLcd(){
     const customH=customStep*customLines.length;
     const customGap=customLines.length?Math.max(4,Math.trunc(h*0.01*fscale)):0;
     const rows=[];
-    if(items.includes('cpu')) rows.push(['CPU',Math.round(st.cpu_usage)+'%',fmtT(st.cpu_temp),st.cpu_usage,theme]);
-    if(items.includes('gpu')) rows.push(['GPU',Math.round(st.gpu_usage)+'%',fmtT(st.gpu_temp),st.gpu_usage,rainbowTheme?lcdThemeRgbString(120):'#f59e0b']);
-    if(items.includes('ram')) rows.push(['RAM',Math.round(st.mem_percent)+'%',st.mem_total_gb?`${(+st.mem_used_gb).toFixed(1)}/${(+st.mem_total_gb).toFixed(1)}G`:'',st.mem_percent,rainbowTheme?lcdThemeRgbString(240):'#34d399']);
+    metricItems.forEach(it=>{
+      if(it==='fan' && fanIsFooter) return;
+      const dev=(lcdMonitorDevices&&lcdMonitorDevices[it])||'';
+      const m=lcdMonitorMetric(it,st,50,dev);
+      let color=theme;
+      if(m.group==='gpu') color=rainbowTint?theme:'#f59e0b';
+      else if(m.group==='ram') color=rainbowTint?theme:'#34d399';
+      rows.push([m.label,m.value,m.sub,m.pct,color,'mon_'+it]);
+    });
     const rowsTop=top+headerH;
     const rowsBottom=bottom-footerH-(customLines.length?customH+customGap:0);
     if(rows.length){
@@ -5040,26 +5627,31 @@ function drawLcd(){
       const baseLabel=narrowMon?Math.max(10,Math.min(Math.trunc(rowH*0.26),Math.trunc(w*0.085))):Math.max(10,Math.trunc(rowH*0.34));
       const baseValue=narrowMon?Math.max(10,Math.min(Math.trunc(rowH*0.30),Math.trunc(w*0.115))):Math.max(10,Math.trunc(rowH*0.38));
       const baseSub=narrowMon?Math.max(9,Math.min(Math.trunc(rowH*0.17),Math.trunc(w*0.055))):Math.max(9,Math.trunc(rowH*0.26));
-      const labelSize=Math.max(8,Math.min(Math.trunc(baseLabel*fscale),Math.max(8,Math.trunc(rowH*0.55))));
-      const valueSize=Math.max(8,Math.min(Math.trunc(baseValue*fscale),Math.max(8,Math.trunc(rowH*0.65))));
-      const subSize=Math.max(8,Math.min(Math.trunc(baseSub*fscale),Math.max(8,Math.trunc(rowH*0.40))));
       rows.forEach((r,i)=>{
+        const rst=lcdLineFont(r[5],'CPU',true,false);
+        const sst=lcdLineFont(r[5],'0°C',false,false);
+        const labelSize=Math.max(8,Math.min(Math.trunc(baseLabel*fscale*rst.pct),Math.max(8,Math.trunc(rowH*0.55))));
+        const valueSize=Math.max(8,Math.min(Math.trunc(baseValue*fscale*rst.pct),Math.max(8,Math.trunc(rowH*0.65))));
+        const subSize=Math.max(8,Math.min(Math.trunc(baseSub*fscale*rst.pct),Math.max(8,Math.trunc(rowH*0.40))));
+        const labelFont=rst.css(labelSize);
+        const valueFont=rst.css(valueSize);
+        const subFont=sst.css(subSize);
         const ry=rowsTop+i*rowH;
         ctx.textBaseline='top';
-        ctx.font=`bold ${labelSize}px ${mono}`; ctx.fillStyle=lcdDim(r[4],0.95); ctx.textAlign='left';
+        ctx.font=labelFont; ctx.fillStyle=lcdDim(r[4],0.95); ctx.textAlign='left';
         if(narrowMon){
           ctx.fillText(r[0],mx,ry+rowH*0.03);
-          ctx.textAlign='right'; ctx.font=`bold ${valueSize}px ${mono}`; ctx.fillStyle=r[4];
+          ctx.textAlign='right'; ctx.font=valueFont; ctx.fillStyle=r[4];
           ctx.fillText(r[1],w-mx,ry+rowH*0.01);
-          if(r[2]){ ctx.font=`${subSize}px ${mono}`; ctx.fillStyle=lcdDim(theme,0.72); ctx.textAlign='left'; ctx.fillText(r[2],mx,ry+rowH*0.34); }
+          if(r[2]){ ctx.font=subFont; ctx.fillStyle=lcdDim(theme,0.72); ctx.textAlign='left'; ctx.fillText(r[2],mx,ry+rowH*0.34); }
         }else{
           const ty=ry+rowH*0.06;
           ctx.fillText(r[0],mx,ty);
-          ctx.textAlign='right'; ctx.font=`bold ${valueSize}px ${mono}`; ctx.fillStyle=r[4];
+          ctx.textAlign='right'; ctx.font=valueFont; ctx.fillStyle=r[4];
           ctx.fillText(r[1],w-mx,ty);
           if(r[2]){
             const vw=ctx.measureText(r[1]).width;
-            ctx.font=`${subSize}px ${mono}`; ctx.fillStyle=lcdDim(theme,0.70);
+            ctx.font=subFont; ctx.fillStyle=lcdDim(theme,0.70);
             ctx.fillText(r[2],w-mx-vw-8,ty+rowH*0.10);
           }
         }
@@ -5078,10 +5670,10 @@ function drawLcd(){
       const baseY=rowsBottom+customGap;
       customLines.forEach((line,i)=>ctx.fillText(line,ctxX,baseY+customStep*(i+0.5)));
     }
-    if(showFan){
+    if(fanIsFooter){
       ctx.fillStyle=lcdDim(theme,0.75); ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.font=`${Math.max(9,Math.trunc(footerH*0.45))}px ${mono}`;
-      ctx.fillText(`FAN ${fmtFan(st.fan_rpm)} RPM   ·   MXDEX`,w/2,bottom-footerH*0.45);
+      ctx.font=fanSt.css(Math.max(9,Math.trunc(footerH*0.45)));
+      ctx.fillText(fanMetric.text,w/2,bottom-footerH*0.45);
       ctx.fillStyle=theme;
     }
   }else if(lcdContent==='gauge'){
@@ -5095,9 +5687,10 @@ function drawLcd(){
       ctx.lineWidth=ring; ctx.strokeStyle='rgb(26,37,56)'; ctx.beginPath(); ctx.arc(cx,cy,radius,0,Math.PI*2); ctx.stroke();
       if(ratio>0){ ctx.strokeStyle=theme; ctx.beginPath(); ctx.arc(cx,cy,radius,-Math.PI/2,-Math.PI/2+Math.PI*2*ratio); ctx.stroke(); }
       ctx.textAlign='center';
-      lcdFitFont(ctx,g.display,radius*1.55,Math.max(8,Math.trunc(Math.trunc(Math.min(w,h)*0.20)*fscale)),mono,8,true);
+      const gst=lcdLineFont('gauge_1',g.display+' '+g.label,true,false);
+      lcdFitFont(ctx,g.display,radius*1.55,Math.max(8,Math.trunc(Math.trunc(Math.min(w,h)*0.20)*fscale*gst.pct)),gst.family,8,gst.bold,gst.italic);
       ctx.fillStyle=theme; ctx.fillText(g.display,cx,cy-h*0.005);
-      lcdFitFont(ctx,g.label,w*0.6,Math.max(8,Math.trunc(Math.trunc(Math.min(w,h)*0.075)*fscale)),mono,8,true);
+      lcdFitFont(ctx,g.label,w*0.6,Math.max(8,Math.trunc(Math.trunc(Math.min(w,h)*0.075)*fscale*gst.pct)),gst.family,8,gst.bold,gst.italic);
       ctx.fillStyle=lcdDim(theme,0.8); ctx.fillText(g.label,w/2,h*0.82);
     }else{
       let cols,rowsN;
@@ -5122,38 +5715,55 @@ function drawLcd(){
         ctx.lineWidth=ring; ctx.strokeStyle='rgb(26,37,56)'; ctx.beginPath(); ctx.arc(cx,cy,radius,0,Math.PI*2); ctx.stroke();
         if(ratio>0){ ctx.strokeStyle=theme; ctx.beginPath(); ctx.arc(cx,cy,radius,-Math.PI/2,-Math.PI/2+Math.PI*2*ratio); ctx.stroke(); }
         ctx.textAlign='center';
-        lcdFitFont(ctx,g.display,radius*1.55,Math.max(8,Math.trunc(Math.trunc(Math.min(cellW,cellH)*0.22)*fscale)),mono,8,true);
+        const gst=lcdLineFont('gauge_'+(idx+1),g.display+' '+g.label,true,false);
+        lcdFitFont(ctx,g.display,radius*1.55,Math.max(8,Math.trunc(Math.trunc(Math.min(cellW,cellH)*0.22)*fscale*gst.pct)),gst.family,8,gst.bold,gst.italic);
         ctx.fillStyle=theme; ctx.fillText(g.display,cx,cy);
-        lcdFitFont(ctx,g.label,cellW*0.86,Math.max(8,Math.trunc(Math.trunc(cellH*0.13)*fscale)),mono,8,true);
+        lcdFitFont(ctx,g.label,cellW*0.86,Math.max(8,Math.trunc(Math.trunc(cellH*0.13)*fscale*gst.pct)),gst.family,8,gst.bold,gst.italic);
         ctx.fillStyle=lcdDim(theme,0.8); ctx.fillText(g.label,cx,cellTop+cellH*0.9);
       });
     }
   }else{
     const tpl=($('lcd-text')&&$('lcd-text').value||'MXDex');
     const raw=lcdExpandVars(tpl,st)||'MXDex';
-    const cjk=/[^\x00-\x7f]/.test(raw);
-    const family=cjk?'"Microsoft YaHei",Consolas,monospace':mono;
     const textBase=Math.max(10,Math.trunc(h*0.22));
-    let fs=Math.max(9,Math.trunc(textBase*fscale));
-    let lines=[];
-    while(fs>=9){
-      ctx.font=`bold ${fs}px ${family}`;
-      lines=wrapCanvasText(ctx,raw,w*0.84).slice(0,12);
-      if(lines.length*Math.trunc(fs*1.28)<=h*0.78) break;
-      fs-=2;
-    }
-    fs=Math.max(9,fs);
-    ctx.font=`bold ${fs}px ${family}`;
-    lines=wrapCanvasText(ctx,raw,w*0.84).slice(0,12);
-    const step=Math.max(10,Math.trunc(fs*1.28));
-    const total=step*lines.length;
-    const y0=(h-total)/2+step/2;
+    let tplLines=raw.split(/\r?\n/).slice(0,12);
+    if(!tplLines.length) tplLines.push('');
+    const styles=tplLines.map((tline,i)=>{
+      const st=lcdLineFont('text_line_'+(i+1), tline, true, false);
+      return {tline, st, start:Math.max(9,Math.trunc(textBase*fscale*st.pct))};
+    });
+    const build=(shrink)=>{
+      const out=[]; let totalH=0;
+      styles.forEach(({tline,st,start})=>{
+        const fs=Math.max(9,Math.trunc(start*shrink));
+        ctx.font=st.css(fs);
+        const wrapped=tline?wrapCanvasText(ctx,tline,w*0.84):[''];
+        const step=Math.max(10,Math.trunc(fs*1.28));
+        wrapped.forEach(ln=>{ out.push({ln,font:st.css(fs),step}); totalH+=step; });
+      });
+      return {out, total:totalH};
+    };
+    let shrink=1, built=build(shrink);
+    while(shrink>0.3 && (built.total>h*0.78 || built.out.length>12)){ shrink-=0.05; built=build(shrink); }
+    const lines=built.out.slice(0,12);
+    const total=lines.reduce((s,l)=>s+l.step,0);
     const align=($('lcd-text-align')&&$('lcd-text-align').value)||'center';
     const mx=Math.max(6,w*0.08);
     ctx.textAlign=align;
     const tx=align==='left'?mx:(align==='right'?w-mx:w/2);
     ctx.textBaseline='middle'; ctx.fillStyle=theme;
-    lines.forEach((ln,i)=>ctx.fillText(ln,tx,y0+i*step));
+    let y=(h-total)/2;
+    lines.forEach(l=>{ ctx.font=l.font; ctx.fillText(l.ln,tx,y+l.step/2); y+=l.step; });
+  }
+  if(rainbowTint){
+    const fps=Math.max(1,Math.min(10,Math.trunc(+((($('lcd-fps')&&$('lcd-fps').value)||10)))));
+    const shift=(Date.now()/1000*20*fps)%360;
+    ctx.save(); ctx.globalCompositeOperation='multiply'; ctx.globalAlpha=1;
+    for(let x=0;x<w;x++){
+      ctx.fillStyle=`hsl(${(x*360/w+shift)%360},100%,50%)`;
+      ctx.fillRect(x,0,1,h);
+    }
+    ctx.restore();
   }
   ctx.restore();
 }
@@ -5838,6 +6448,7 @@ on('demo-spec-leds','input',onDemoSpecInput);
     if(id==='lcd-bright') $('lcd-bright-v').textContent=$(id).value+'%';
     if(id==='lcd-font-scale') $('lcd-font-scale-v').textContent=$(id).value+'%';
     if(id==='lcd-fps') $('lcd-fps-v').textContent=$(id).value;
+    if(id==='lcd-text') renderLcdFontRows();
     if(id==='lcd-theme-pick'){
       $('lcd-theme').value=$(id).value.toUpperCase();
       if($('lcd-theme-rainbow')) $('lcd-theme-rainbow').checked=false;
@@ -5861,7 +6472,7 @@ on('demo-spec-leds','input',onDemoSpecInput);
     drawLcd();
   });
 });
-['lcd-res','lcd-order','lcd-rot','lcd-timeout','lcd-text-align','lcd-media-fit'].forEach(id=>{
+['lcd-res','lcd-order','lcd-rot','lcd-timeout','lcd-text-align','lcd-media-fit','lcd-font-family','lcd-font-bold','lcd-font-italic'].forEach(id=>{
   const el=$(id); if(!el) return;
   el.addEventListener('change',()=>{
     lcdFormDirty=true;
@@ -5875,8 +6486,8 @@ on('demo-spec-leds','input',onDemoSpecInput);
 $('lcd-gauge-count').addEventListener('change', ()=>{
   const n=Math.max(1,Math.min(4,parseInt($('lcd-gauge-count').value,10)||1));
   while(lcdGauges.length>n) lcdGauges.pop();
-  while(lcdGauges.length<n) lcdGauges.push({source:lcdNewGaugeSource(), value:50, fan:''});
-  lcdFormDirty=true; renderLcdGaugeRows(); drawLcd();
+  while(lcdGauges.length<n) lcdGauges.push({source:lcdNewGaugeSource(), value:50, fan:'', device:''});
+  lcdFormDirty=true; renderLcdGaugeRows(); renderLcdFontRows(); drawLcd();
 });
 $('lcd-invert').addEventListener('change', ()=>{ lcdFormDirty=true; drawLcd(); });
 $('rgb-dev').addEventListener('change', ()=>{

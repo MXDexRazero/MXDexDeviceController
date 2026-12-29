@@ -13,13 +13,13 @@
       }
     },
     "fan.fc.nct6799d_c0": {
-      "custom_name": "CPU 水冷冷头风扇"
+      "custom_name": "CPU 水冷冷排"
     },
     "fan.fc.nct6799d_c1": {
-      "custom_name": "机箱风扇"
+      "custom_name": "CPU 水冷冷头风扇"
     },
     "fan.fc.nct6799d_c2": {
-      "custom_name": "CPU 水冷冷排"
+      "custom_name": "机箱风扇"
     },
     "fan.fc.nct6799d_c6": {
       "custom_name": "CPU 水冷水泵"

@@ -3,7 +3,7 @@
 整机 RGB 灯光、逐控制器风扇、整机水冷显示屏、NVIDIA GPU 超频调校统一控制台程序。
 
 - 项目简称：**MDC**
-- 当前版本：`v0.18.4`
+- 当前版本：`v0.18.5`
 - 运行平台：Windows 10 / 11 x64
 - 运行环境：Python 3.9+（核心零第三方 Python 依赖）
 - 开源许可：GPL-2.0-or-later，详见[13. 许可证](#13-许可证)
@@ -208,7 +208,7 @@ python MXDexDeviceController.py battery --json
 
 ### 4.7 关于页
 
-左侧导航底部「关于」页显示项目名称与当前版本号（取自 [devices/constants.py](devices/constants.py) 的 `APP_VERSION`，当前 `v0.18.4`）、全部使用与借鉴的代码项目及致谢，并直接读取根目录 [CHANGELOG.md](CHANGELOG.md) 展示完整更新日志（版本号递增规则记录在 `CHANGELOG.md` 与「[11. 版本号与更新日志](#11-版本号与更新日志)」，不在关于页内显示）；数据由 [devices/about.py](devices/about.py) 通过本地接口 `/api/about` 提供，左侧栏底部同步显示当前版本号。规划文档见 [PLAN.md](PLAN.md)。
+左侧导航底部「关于」页显示项目名称与当前版本号（取自 [devices/constants.py](devices/constants.py) 的 `APP_VERSION`，当前 `v0.18.5`）、全部使用与借鉴的代码项目及致谢，并直接读取根目录 [CHANGELOG.md](CHANGELOG.md) 展示完整更新日志（版本号递增规则记录在 `CHANGELOG.md` 与「[11. 版本号与更新日志](#11-版本号与更新日志)」，不在关于页内显示）；数据由 [devices/about.py](devices/about.py) 通过本地接口 `/api/about` 提供，左侧栏底部同步显示当前版本号。规划文档见 [PLAN.md](PLAN.md)。
 
 ## 5. 硬件控制指南
 
@@ -572,7 +572,7 @@ python -m unittest discover -s tests -v
 
 ## 11. 版本号与更新日志
 
-- 当前版本：`v0.18.4`。版本号定义在 [devices/constants.py](devices/constants.py) 的 `APP_VERSION`，控制台、Web 面板侧栏与「关于」页统一读取该值。
+- 当前版本：`v0.18.5`。版本号定义在 [devices/constants.py](devices/constants.py) 的 `APP_VERSION`，控制台、Web 面板侧栏与「关于」页统一读取该值。
 - 递增规则：程序重构 `v(n+1).0.0`；新增功能 `vx.(n+1).0`；修改功能 `vx.x.(n+1)`。每次改动功能后应自动递增版本号、更新 `CHANGELOG.md` 顶部记录（可用 [devices/about.py](devices/about.py) 的 `bump_version()` 计算新版本号）。
 - 发布命名约定：新建 GitHub Release 时，发布标题统一使用「缩写 + 版本号」格式，即 `MDC vX.Y.Z`（例如 `MDC v0.17.1`）；安装包与便携包文件名统一使用 `MDC-vX.Y.Z-setup.exe` / `MDC-vX.Y.Z-portable.zip`。Git 标签保持 `vX.Y.Z`，以与 `CHANGELOG.md` 及关于页的版本解析规则一致。
 - 全部更新日志见 [CHANGELOG.md](CHANGELOG.md)；面板「关于」页通过 `/api/about` 实时读取并展示当前版本号、更新日志、使用与借鉴的代码项目及致谢（版本号规则仅记录于本文件与 `CHANGELOG.md`，不在关于页显示）。

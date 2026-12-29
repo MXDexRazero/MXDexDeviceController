@@ -358,4 +358,4 @@ PRESETS = {
 }
 
 APP_NAME = "MXDexDeviceController"
-APP_VERSION = "0.18.4"
+APP_VERSION = "0.18.5"

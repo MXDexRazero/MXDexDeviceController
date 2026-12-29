@@ -9,7 +9,46 @@ from .. import constants as C
 from ..core import DeviceManager
 from .formatting import table
 
-USE_COLOR = sys.stdout.isatty() and os.name == "nt"
+def _enable_windows_vt() -> bool:
+    """为当前 Windows 控制台启用 ANSI 转义序列（VT）支持；不支持时返回 False。"""
+    if os.name != "nt":
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes as W
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.GetStdHandle.argtypes = [W.DWORD]
+        kernel32.GetStdHandle.restype = W.HANDLE
+        kernel32.GetConsoleMode.argtypes = [W.HANDLE, ctypes.POINTER(W.DWORD)]
+        kernel32.GetConsoleMode.restype = W.BOOL
+        kernel32.SetConsoleMode.argtypes = [W.HANDLE, W.DWORD]
+        kernel32.SetConsoleMode.restype = W.BOOL
+        handle = kernel32.GetStdHandle(0xFFFFFFF5)  # STD_OUTPUT_HANDLE (-11)
+        invalid = ctypes.c_void_p(-1).value
+        if not handle or handle == invalid:
+            return False
+        mode = W.DWORD()
+        if not kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+            return False
+        enable_vt = 0x0004  # ENABLE_VIRTUAL_TERMINAL_PROCESSING
+        if mode.value & enable_vt:
+            return True
+        return bool(kernel32.SetConsoleMode(handle, mode.value | enable_vt))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _color_supported() -> bool:
+    if os.name != "nt" or not sys.stdout.isatty():
+        return False
+    if os.environ.get("NO_COLOR"):
+        return False
+    if str(os.environ.get("TERM", "")).strip().lower() == "dumb":
+        return False
+    return _enable_windows_vt()
+
+
+USE_COLOR = _color_supported()
 
 
 def _c(text: str, code: str) -> str:

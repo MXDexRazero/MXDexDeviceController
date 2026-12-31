@@ -6,6 +6,7 @@
 
 - [项目说明 README.md](README.md)
 - [项目规划 PLAN.md](PLAN.md)
+- [设备适配指南 DEVICE_ADAPTER_GUIDE.md](DEVICE_ADAPTER_GUIDE.md)
 - [第三方组件与许可说明 THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 - [许可证 LICENSE](LICENSE)
 - [依赖说明 requirements.txt](requirements.txt)

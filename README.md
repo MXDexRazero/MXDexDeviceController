@@ -17,6 +17,7 @@
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | 第三方组件、参考项目与许可说明 |
 | [CHANGELOG.md](CHANGELOG.md) | 全部版本更新日志与版本号递增规则 |
 | [PLAN.md](PLAN.md) | 项目规划：现状基线、已知限制与技术债、路线图 |
+| [DEVICE_ADAPTER_GUIDE.md](DEVICE_ADAPTER_GUIDE.md) | 设备适配指南：面向开发者的适配器架构、接口、配置、测试与提交规范 |
 | [requirements.txt](requirements.txt) | Python 运行环境与可选增强依赖说明 |
 | [config/device_support.json](config/device_support.json) | 设备支持列表（型号、适配器、能力与默认参数） |
 | [config/devices.json](config/devices.json) | 本机设备清单（实例，可引用 `support_id`） |
@@ -460,6 +461,8 @@ python MXDexDeviceController.py monitor --interval 1 --duration 10
 
 ## 7. 扩展新的设备类型
 
+完整开发指南（架构流程、接口参考、各类别实现要点、最小可运行示例、测试与提交规范）见 [DEVICE_ADAPTER_GUIDE.md](DEVICE_ADAPTER_GUIDE.md)。快速上手步骤如下：
+
 1. 在 `devices/adapters/` 下新建模块，继承 [DeviceAdapter](devices/adapters/base.py)：
    ```python
    from .base import DeviceAdapter
@@ -491,6 +494,7 @@ MXDexDeviceController/
 ├── MXDexDeviceController.pyw     # 双击打开 WebView2 面板（无控制台）
 ├── CHANGELOG.md                  # 全部更新日志与版本号递增规则
 ├── PLAN.md                       # 项目规划（现状基线、已知限制与技术债、路线图）
+├── DEVICE_ADAPTER_GUIDE.md       # 设备适配指南（面向开发者的适配器开发/测试/提交规范）
 ├── README.md                     # 本文件
 ├── requirements.txt              # Python 运行环境与可选增强依赖说明
 ├── LICENSE                       # GNU GPL v2.0 许可证文本

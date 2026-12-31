@@ -13,6 +13,7 @@
 
 - [项目说明 README.md](README.md)
 - [更新日志 CHANGELOG.md](CHANGELOG.md)
+- [设备适配指南 DEVICE_ADAPTER_GUIDE.md](DEVICE_ADAPTER_GUIDE.md)
 - [第三方组件与许可说明 THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 - [许可证 LICENSE](LICENSE)
 - [依赖说明 requirements.txt](requirements.txt)
@@ -264,7 +265,7 @@ MXDexDeviceController（简称 **MDC**，下同）是面向 Windows 10 / 11 x64 
 - **文档同步**：功能变化同步更新 `README.md` 受影响章节；规划变化同步更新本文件；关于页致谢清单在引入新的借鉴 / 依赖项目时同步维护 `devices/about.py` 并在关于页不展示版本号规则卡片与提示行（沿用既定约定）。
 - **网络与依赖**：新增可选依赖必须在 `dependencies.py` 的 `DEPENDENCY_CATALOG` 登记并支持手动路径；引入任何下载安装流程必须同时提供完整性校验与失败降级（见阶段一第 4 项）；不得增加必装第三方 Python 依赖。
 - **测试门禁**：`python -m unittest discover -s tests -v` 全绿；新增功能至少覆盖校验边界、降级路径与核心计算，硬件与网络相关逻辑优先用模拟后端（如 GPU 超频 `simulate`、依赖下载模拟响应）。
-- **新增设备**：按 README 第 5 节在 `devices/adapters/` 新建适配器，在 `config/device_support.json` 登记型号，在 `config/devices.json` 添加实例；适配器自动发现，无需改 `core.py` 或 UI 分发逻辑。
+- **新增设备**：按 [DEVICE_ADAPTER_GUIDE.md](DEVICE_ADAPTER_GUIDE.md) 与 README 第 7 节在 `devices/adapters/` 新建适配器，在 `config/device_support.json` 登记型号，在 `config/devices.json` 添加实例；适配器自动发现，无需改 `core.py` 或 UI 分发逻辑。
 - **参数与文案**：范围集中 `devices/constants.py`；界面文案保持中文，API / 配置键保持英文枚举值；每次写入后尽量回读确认并在失败时明确提示与记录事件日志。
 - **原生宿主**：仅在修改 `native/webview_host.c` 或图标资源后按 README 第 7 节用 `native/build.bat` 重新编译并更新 `bin/` 产物。
 - **版本控制与发布**：仓库远程为 `MXDexRazero/MXDexDeviceController`（GitHub）；`.gitignore` 已忽略 `runtime/`、`dist/` 与构建中间产物；版本提交应与 `APP_VERSION`、`CHANGELOG.md` 顶部条目对应，发布时创建同名 Git tag（如 `v0.17.0`）并附发布说明。新建 GitHub Release 的标题与附件文件名统一采用「缩写 + 版本号」：标题 `MDC vX.Y.Z`（如 `MDC v0.17.0`），附件 `MDC-vX.Y.Z-setup.exe` / `MDC-vX.Y.Z-portable.zip`。已配置 GitHub Actions 工作流 `.github/workflows/release.yml`，推送 `main` 后自动运行 `tools/build_release.py` 构建并发布；若同版本 Release 已同时包含上述两个附件则自动跳过。
